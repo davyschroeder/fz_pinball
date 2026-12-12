@@ -1,0 +1,13 @@
+App(
+    appid="fz_pinball",
+    name="Pinball",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="pinball_app",
+    requires=["gui", "storage", "notification"],
+    stack_size=4 * 1024,
+    fap_category="Games",
+    fap_icon="pinball.png",
+    fap_author="Invict Game Studio",
+    fap_version="1.0",
+    fap_description="A pinball table for the upright screen: turn the Flipper a quarter turn, Down and Up are the flippers.",
+)
