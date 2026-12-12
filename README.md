@@ -1,17 +1,19 @@
 # Pinball
 
-A 1-bit pinball table for the Flipper Zero. You turn the Flipper a quarter turn, so the screen stands upright (64 pixels wide, 128 high) and the keys sit below it. The Down and Up keys are then on the left and right: those are your flippers.
+A 1-bit pinball table for the Flipper Zero. You turn the Flipper a quarter turn, so the screen stands upright (64 pixels wide, 128 high) and the keys sit below it. The Down and Up keys are then on the left and right: those are your flippers. The table is higher than the screen, and the view scrolls along with the ball.
 
-<img src="screenshots/pinball-handheld.png" alt="A white Flipper Zero turned a quarter turn: the pinball table on the upright screen, the keys below it" width="240">
+<img src="screenshots/pinball-handheld.png" alt="A white Flipper Zero turned a quarter turn: the top of the pinball table on the upright screen, the keys below it" width="240">
 
 **Play it in your browser:** [davyschroeder.nl/pinball.html](https://davyschroeder.nl/pinball.html)
 
 ## How to play
 
-- Hold OK to pull the plunger and let go to shoot. How hard you shoot decides which top lane the ball drops into; the blinking lane is the skill shot, worth 1,000.
-- Light all three top lanes and everything scores double, then triple, up to 5 times, until the ball is lost. The flippers also shift the lane lights sideways.
-- Bumpers are 100 points, drop targets 150. Knock down all three targets on one side for 1,000 points and a lit kickback on that side; both sides in one ball gives an extra ball, once per game.
-- A ball in an outlane is lost, unless the arrow there is lit: then the kickback shoots it back up, once. A ball lost in the first seconds comes back for free.
+- Hold OK to pull the plunger and let go to shoot. The ball drops into one of the four top lanes; the blinking lane is the skill shot, worth 1,000. The flippers shift the lane lights sideways, so you can put the blinking one where the ball will land.
+- Light all four top lanes and everything scores double, then triple, up to 5 times, until the ball is lost.
+- Bumpers are 100 points. A shot all the way up the lane on the far left or right is a loop, worth 300, and the spinner in the left lane gives 20 for every turn.
+- The scoop in the middle pays the jackpot while the arrows under it blink: at least 500, and every bumper hit and spinner turn adds 25. After that, a loop lights it again.
+- Drop targets are 150. Knock down all three on one side for 500 points and a lit kickback on that side, or 1,000 if it was still lit. Both sides in one ball gives an extra ball, once per game.
+- A ball in an outlane is lost, unless the arrow there is lit: then the kickback shoots it back and lobs it over to the other flipper, once. A ball lost in the first seconds comes back for free.
 
 Hold the Flipper upright with the screen on top, like a remote control.
 
@@ -22,6 +24,8 @@ Hold the Flipper upright with the screen on top, like a remote control.
 | Plunger | hold OK, let go to shoot | Space, Enter or ↓ |
 | Pause | Back | Esc |
 | Quit | Back on the title screen, or hold Back | |
+
+![The top of the table with the bumpers, and the bottom with the flippers](screenshots/pinball.png)
 
 ## On your real Flipper
 
@@ -39,13 +43,21 @@ After that the game is also listed under Apps → Games. The high score is kept 
 
 ## Status
 
-The game logic and the drawing of the C version have been run on a PC against a small stand-in for the Flipper API, with the warning flags of the Flipper app build and with address and undefined-behaviour checks on. It has **not** been built with ufbt or played on a real Flipper yet. If `ufbt launch` reports an error, please open an issue with the message.
+The C version has **not** been built with ufbt or played on a real Flipper yet. If `ufbt launch` reports an error, please open an issue with the message. What has been done:
 
-The physics of the two versions were compared frame by frame on the same key presses: the ball follows the same path until, after a few bounces, the rounding of the Flipper's 32-bit numbers and the browser's 64-bit numbers makes them drift apart.
+- The game logic and the drawing of the C version were run on a PC against a small stand-in for the Flipper API, with the warning flags of the Flipper app build and with address and undefined-behaviour checks on, for about 1,000 seconds of random key mashing. Nothing was drawn off the screen.
+- The C version and the browser version were compared on 26 short scenarios, 4,800 frames together: plunger, top lanes, bumpers, spinner and loops, scoop and jackpot, drop targets, slingshots, flippers, kickbacks, ball save, game over and pause. Score, lights and messages were the same frame for frame, the ball stayed within 0.03 pixel, and the 45 screen pictures taken along the way were the same pixel for pixel. Over a longer time the two do drift apart: the Flipper calculates with 32-bit numbers and the browser with 64-bit ones, and a pinball makes small differences big.
+- The table was play-tested in the browser version by script players, not yet by many people. With nobody at the flippers every ball drains between them. A kickback brought the ball back onto the other flipper in all 400 tries.
+
+How fast the Flipper draws the table is not known yet. The game counts its frames by the clock, so the ball keeps its speed even when the Flipper cannot draw 60 pictures a second.
 
 ## The table
 
-![The table on the 64x128 screen](screenshots/pinball.png)
+<img src="screenshots/table.png" alt="The whole table: four top lanes, three bumpers, the island with the scoop, two banks of drop targets, slingshots and flippers" width="192">
+
+The table is 64 pixels wide and 192 high, one and a half times the screen. The screen shows 120 rows of it under the score bar: the top while the ball is up there, and the flippers in time when it comes down.
+
+From top to bottom: the arch with four top lanes, three bumpers between the two orbit lanes (the spinner hangs in the left one), the island with the scoop in its underside, a bank of three drop targets on each side, and the slingshots, the outlanes with their kickbacks, and the flippers.
 
 Everything the ball can touch is a line or a circle in `tools/table.py`. The picture behind the moving parts is drawn from those same lines, so what you see is what the ball hits. After a change, run:
 
@@ -53,7 +65,7 @@ Everything the ball can touch is a line or a circle in `tools/table.py`. The pic
 python3 tools/table.py            # needs Pillow; add --preview for an enlarged table.png
 ```
 
-It writes `pinball_table.h` for the Flipper and puts the same table into `web/pinball.js` for the browser. The speeds (gravity, flippers, bumpers) are constants at the top of `pinball.c` and `web/pinball.js`; keep them the same in both.
+It writes `pinball_table.h` for the Flipper and puts the same table into `web/pinball.js` for the browser. The speeds (gravity, flippers, bumpers) and the rules are constants and code in `pinball.c` and `web/pinball.js`; keep them the same in both.
 
 ## Files
 

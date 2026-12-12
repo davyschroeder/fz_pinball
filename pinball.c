@@ -4,6 +4,7 @@
  *
  * A pinball table for the upright screen: hold the Flipper with the screen on top, like a remote control.
  * The Down and Up keys are then on the left and right, and they are the flippers.
+ * The table is higher than the screen (64 x 192 pixels): the view scrolls with the ball.
  *
  * Left/right (the Down and Up keys): flippers   OK: hold to pull the plunger, let go to shoot
  * Back: pause   Back on the title screen, or hold Back: quit
@@ -25,24 +26,34 @@
 
 #define SCREEN_W 64
 #define SCREEN_H 128
+#define BAR_H 8 /* the score bar */
+#define VIEW_H (SCREEN_H - BAR_H) /* the rows of the table that fit under it */
+#define CAM_MAX (TABLE_H - VIEW_H) /* the table is higher than that: the view scrolls with the ball */
 #define BALL_R 2.5f
-#define GRAV 120.0f /* pixels per second squared down the table */
+#define GRAV 140.0f /* pixels per second squared down the table */
 #define SUBSTEPS 4 /* 60 frames a second, 4 physics steps per frame */
 #define STEP_DT (1.0f / 240.0f)
-#define VMAX 300.0f
-#define FLEN 10.5f /* flipper length */
+#define VMAX 380.0f
+#define FLEN 11.5f /* flipper length */
 #define FRAD 1.5f /* flipper half thickness */
 #define FLIP_REST 0.48869219f /* 28 degrees down */
 #define FLIP_UP (-0.48869219f)
-#define W_UP 20.0f /* flipper speed, radians per second */
+#define W_UP 24.0f /* flipper speed, radians per second */
 #define W_DOWN 14.0f
 #define BUMP_KICK 150.0f
 #define SLING_KICK 100.0f
 #define SLING_MIN 55.0f
-#define LAUNCH_MIN 150.0f
-#define LAUNCH_MAX 285.0f
-#define KICK_UP 250.0f
+#define LAUNCH_MIN 205.0f
+#define LAUNCH_MAX 290.0f
 #define SAVE_FRAMES (8 * 60) /* ball save after a ball comes into play */
+/* a kickback shoots the ball up its outlane and then lobs it to the other flipper */
+#define KICK_UP 135.0f
+#define KICK_LOB 90.0f
+#define KICK_SIDE 22.0f
+#define JACKPOT 500 /* what the scoop pays at least */
+#define POT_STEP 25 /* what every bumper hit and spinner turn adds to it */
+#define NEST_FRAMES (8 * 60) /* after this long with the bumpers they stop kicking until the ball has left */
+#define MAX_CATCH_UP 4 /* frames played in one go when the Flipper cannot keep up */
 #define BEST_PATH APP_DATA_PATH("best.bin")
 
 /* 3x5 pixel font, space to Z: bit k is pixel k, counted row by row */
@@ -65,12 +76,16 @@ typedef struct {
 /* sounds, lowest priority first: one frame plays the most important one */
 typedef enum {
     SndNone,
+    SndSpin,
     SndSling,
     SndBumper,
     SndLane,
-    SndTarget,
+    SndTarget, /* up to here: the little ones, which wait until the buzzer is free */
     SndClick,
+    SndEject,
     SndLaunch,
+    SndScoop,
+    SndLoop,
     SndKick,
     SndSaved,
     SndBank,
@@ -78,8 +93,10 @@ typedef enum {
     SndSkill,
     SndStart,
     SndDrain,
+    SndJackpot,
     SndExtra,
     SndOver,
+    SndCount,
 } Snd;
 
 typedef struct {
@@ -89,33 +106,48 @@ typedef struct {
     int32_t score, best;
     int balls, ball_no, mult;
     float bx, by, vx, vy; /* the ball */
+    float py; /* how high the ball was a frame ago */
     bool live, in_lane;
     float charge; /* how far the plunger is pulled, 0..1 */
     bool charging, need_release;
     float la, lw, ra, rw; /* flippers: angle and angular speed, left and right */
-    bool lit[3], lane_in[3], skill_on;
+    bool lit[TABLE_LANES], lane_in[TABLE_LANES], skill_on;
     int skill;
     bool up[6], banks[2], extra, kb[2];
-    int bank_t[2], kb_t[2], save_t, bump_t[3], bump_cool[3], sling_t[2], lane_t;
-    char msg[24];
+    int bank_t[2], kb_t[2], kick, save_t, sling_t[2], lane_t;
+    int bump_t[TABLE_BUMPERS], bump_cool[TABLE_BUMPERS], nest_t;
+    uint32_t bump_n;
+    float spin, spin_ph; /* the spinner: turns per frame, and how far the current turn is */
+    int loop_t[2];
+    int32_t jackpot;
+    bool pot_lit;
+    int hold, scoop_t; /* the scoop: frames it still holds the ball, frames until it catches again */
+    char msg[32];
     int msg_t, wait_t, auto_t, stuck_t, play_t;
     bool new_best;
+    float cam; /* the row of the table at the top of the view */
     /* keys */
     bool key_left, key_right, key_ok, key_down;
     bool ok_pressed, back_pressed, left_down, right_down;
     Snd snd;
-    uint32_t snd_tick;
+    uint32_t snd_until, hz;
 } Game;
 
 /* ---------- sound ---------- */
+static const NotificationSequence seq_spin = {&message_note_a6, &message_delay_10, &message_sound_off, NULL};
 static const NotificationSequence seq_sling = {&message_note_d4, &message_delay_10, &message_sound_off, NULL};
 static const NotificationSequence seq_bumper = {&message_note_b5, &message_delay_10, &message_note_e5, &message_delay_10, &message_sound_off, NULL};
 static const NotificationSequence seq_lane = {&message_note_e6, &message_delay_25, &message_sound_off, NULL};
 static const NotificationSequence seq_target = {&message_note_f5, &message_delay_10, &message_note_c5, &message_delay_10, &message_sound_off, NULL};
 static const NotificationSequence seq_click = {&message_note_a4, &message_delay_25, &message_sound_off, NULL};
+static const NotificationSequence seq_eject = {&message_note_b3, &message_delay_25, &message_sound_off, NULL};
 static const NotificationSequence seq_launch = {
     &message_note_g3, &message_delay_25, &message_note_d4, &message_delay_25, &message_note_a4,
     &message_delay_25, &message_note_e5, &message_delay_25, &message_sound_off, NULL};
+static const NotificationSequence seq_scoop = {&message_note_c5, &message_delay_25, &message_note_f5, &message_delay_50, &message_sound_off, NULL};
+static const NotificationSequence seq_loop = {
+    &message_note_b4, &message_delay_25, &message_note_fs5, &message_delay_25, &message_note_b5,
+    &message_delay_25, &message_note_fs6, &message_delay_50, &message_sound_off, NULL};
 static const NotificationSequence seq_kick = {
     &message_note_d4, &message_delay_25, &message_note_a4, &message_delay_25, &message_note_d6, &message_delay_50, &message_sound_off, NULL};
 static const NotificationSequence seq_saved = {
@@ -129,72 +161,42 @@ static const NotificationSequence seq_start = {&message_note_c5, &message_delay_
 static const NotificationSequence seq_drain = {
     &message_vibro_on, &message_note_e4, &message_delay_100, &message_note_c4, &message_delay_100, &message_note_g3,
     &message_delay_100, &message_sound_off, &message_vibro_off, NULL};
+static const NotificationSequence seq_jackpot = {
+    &message_note_e5, &message_delay_50, &message_note_a5, &message_delay_50, &message_note_cs6, &message_delay_50, &message_note_e6,
+    &message_delay_250, &message_sound_off, NULL};
 static const NotificationSequence seq_extra = {
     &message_note_g5, &message_delay_50, &message_note_b5, &message_delay_50, &message_note_d6, &message_delay_50, &message_note_g6,
     &message_delay_250, &message_sound_off, NULL};
 static const NotificationSequence seq_over = {
     &message_note_g4, &message_delay_100, &message_note_e4, &message_delay_100, &message_note_c4, &message_delay_250, &message_sound_off, NULL};
 
+/* every sound and how long it takes, in milliseconds */
+static const struct {
+    const NotificationSequence* seq;
+    uint16_t ms;
+} sounds[SndCount] = {
+    [SndSpin] = {&seq_spin, 10},     [SndSling] = {&seq_sling, 10},   [SndBumper] = {&seq_bumper, 20},    [SndLane] = {&seq_lane, 25},
+    [SndTarget] = {&seq_target, 20}, [SndClick] = {&seq_click, 25},   [SndEject] = {&seq_eject, 25},      [SndLaunch] = {&seq_launch, 100},
+    [SndScoop] = {&seq_scoop, 75},   [SndLoop] = {&seq_loop, 125},    [SndKick] = {&seq_kick, 100},       [SndSaved] = {&seq_saved, 150},
+    [SndBank] = {&seq_bank, 150},    [SndMult] = {&seq_mult, 200},    [SndSkill] = {&seq_skill, 200},     [SndStart] = {&seq_start, 100},
+    [SndDrain] = {&seq_drain, 300},  [SndJackpot] = {&seq_jackpot, 400}, [SndExtra] = {&seq_extra, 400},  [SndOver] = {&seq_over, 450},
+};
+
 static void sound(Game* g, Snd s) {
     if(s > g->snd) g->snd = s;
 }
 
-/* at most one sound per frame; the little ones (bumpers, slingshots) not more often than every 4 frames */
+/* At most one sound per tick. The little ones (bumpers, slingshots, the spinner) are skipped while the
+   buzzer is still busy, and come at most 15 times a second: sounds must never queue up behind the game. */
 static void sound_play(Game* g, NotificationApp* n) {
     Snd s = g->snd;
     g->snd = SndNone;
     if(s == SndNone) return;
-    if(s <= SndTarget && g->tick - g->snd_tick < 4) return;
-    g->snd_tick = g->tick;
-    switch(s) {
-    case SndSling:
-        notification_message(n, &seq_sling);
-        break;
-    case SndBumper:
-        notification_message(n, &seq_bumper);
-        break;
-    case SndLane:
-        notification_message(n, &seq_lane);
-        break;
-    case SndTarget:
-        notification_message(n, &seq_target);
-        break;
-    case SndClick:
-        notification_message(n, &seq_click);
-        break;
-    case SndLaunch:
-        notification_message(n, &seq_launch);
-        break;
-    case SndKick:
-        notification_message(n, &seq_kick);
-        break;
-    case SndSaved:
-        notification_message(n, &seq_saved);
-        break;
-    case SndBank:
-        notification_message(n, &seq_bank);
-        break;
-    case SndMult:
-        notification_message(n, &seq_mult);
-        break;
-    case SndSkill:
-        notification_message(n, &seq_skill);
-        break;
-    case SndStart:
-        notification_message(n, &seq_start);
-        break;
-    case SndDrain:
-        notification_message(n, &seq_drain);
-        break;
-    case SndExtra:
-        notification_message(n, &seq_extra);
-        break;
-    case SndOver:
-        notification_message(n, &seq_over);
-        break;
-    default:
-        break;
-    }
+    uint32_t now = furi_get_tick();
+    if(s <= SndTarget && (int32_t)(now - g->snd_until) < 0) return;
+    uint32_t ms = sounds[s].ms < 66 ? 66 : sounds[s].ms;
+    g->snd_until = now + ms * g->hz / 1000;
+    notification_message(n, sounds[s].seq);
 }
 
 /* ---------- small helpers ---------- */
@@ -249,18 +251,19 @@ static float plunger_y(const Game* g) {
 /* a new ball on the plunger */
 static void serve(Game* g) {
     g->bx = LANE_X;
-    g->by = PLUNGER_Y - BALL_R;
+    g->by = g->py = PLUNGER_Y - BALL_R;
     g->vx = g->vy = 0;
     g->live = true;
     g->in_lane = true;
     g->charge = 0;
     g->charging = false;
     g->need_release = true;
-    for(int i = 0; i < 3; i++) g->lit[i] = g->lane_in[i] = false;
-    g->skill = rand() % 3;
+    for(int i = 0; i < TABLE_LANES; i++) g->lit[i] = g->lane_in[i] = false;
+    g->skill = (int)(rndf() * TABLE_LANES);
     g->skill_on = true;
     g->kb[0] = g->kb[1] = true;
-    g->save_t = g->play_t = g->stuck_t = g->auto_t = 0;
+    g->kick = 0;
+    g->save_t = g->play_t = g->stuck_t = g->auto_t = g->hold = g->nest_t = 0;
 }
 
 static void new_game(Game* g) {
@@ -271,12 +274,15 @@ static void new_game(Game* g) {
     g->mult = 1;
     g->new_best = false;
     g->extra = false;
+    g->jackpot = JACKPOT;
+    g->pot_lit = true;
     for(int i = 0; i < 6; i++) g->up[i] = true;
-    for(int i = 0; i < 2; i++) g->bank_t[i] = g->sling_t[i] = g->kb_t[i] = 0, g->banks[i] = false;
-    for(int i = 0; i < 3; i++) g->bump_t[i] = g->bump_cool[i] = 0;
-    g->msg_t = g->wait_t = g->lane_t = 0;
+    for(int i = 0; i < 2; i++) g->bank_t[i] = g->sling_t[i] = g->kb_t[i] = g->loop_t[i] = 0, g->banks[i] = false;
+    for(int i = 0; i < TABLE_BUMPERS; i++) g->bump_t[i] = 0;
+    g->bump_n = 0;
+    g->spin = g->spin_ph = 0;
+    g->msg_t = g->wait_t = g->lane_t = g->scoop_t = 0;
     g->la = g->ra = FLIP_REST;
-    g->lw = g->rw = 0;
     serve(g);
     say(g, "BALL 1", 70);
     sound(g, SndStart);
@@ -294,17 +300,17 @@ static void launch(Game* g, float power) {
 
 /* the flippers also shift the lights of the top lanes sideways */
 static void rotate_lanes(Game* g, int dir) {
-    bool a = g->lit[0], b = g->lit[1], c = g->lit[2];
+    const int n = TABLE_LANES;
     if(dir < 0) {
-        g->lit[0] = b;
-        g->lit[1] = c;
-        g->lit[2] = a;
-        if(g->skill_on) g->skill = (g->skill + 2) % 3;
+        bool first = g->lit[0];
+        for(int i = 0; i < n - 1; i++) g->lit[i] = g->lit[i + 1];
+        g->lit[n - 1] = first;
+        if(g->skill_on) g->skill = (g->skill + n - 1) % n;
     } else {
-        g->lit[0] = c;
-        g->lit[1] = a;
-        g->lit[2] = b;
-        if(g->skill_on) g->skill = (g->skill + 1) % 3;
+        bool last = g->lit[n - 1];
+        for(int i = n - 1; i > 0; i--) g->lit[i] = g->lit[i - 1];
+        g->lit[0] = last;
+        if(g->skill_on) g->skill = (g->skill + 1) % n;
     }
 }
 
@@ -324,8 +330,10 @@ static void lane_hit(Game* g, int i) {
     } else {
         add(g, 10);
     }
-    if(g->lit[0] && g->lit[1] && g->lit[2]) {
-        g->lit[0] = g->lit[1] = g->lit[2] = false;
+    bool all = true;
+    for(int k = 0; k < TABLE_LANES; k++) all = all && g->lit[k];
+    if(all) {
+        for(int k = 0; k < TABLE_LANES; k++) g->lit[k] = false;
         g->lane_t = 40;
         add(g, 500);
         if(g->mult < 5) {
@@ -345,7 +353,7 @@ static void target_hit(Game* g, int id) {
     int b = id < 3 ? 0 : 1, o = b * 3;
     if(!g->up[o] && !g->up[o + 1] && !g->up[o + 2]) {
         /* a finished bank lights the kickback on its own side again; both banks in one ball: extra ball */
-        add(g, g->kb[b] ? 2000 : 1000);
+        add(g, g->kb[b] ? 1000 : 500);
         g->bank_t[b] = 50;
         g->banks[b] = true;
         g->kb[b] = true;
@@ -382,10 +390,8 @@ static bool hit_line(Game* g, const TableLine* l, float xa, float ya, float xb, 
         ny = dx * il;
     }
     float vn = g->vx * nx + g->vy * ny;
-    if(l->kind == LineGate) {
-        /* one way: only stops a ball that comes from the playfield */
-        if(g->bx >= xa || g->vx <= 0) return false;
-    }
+    /* a gate is one way: it only stops a ball that is on its right-hand side and moves towards it */
+    if(l->kind == LineGate && (dx * (g->by - ya) - dy * (g->bx - xa) <= 0 || vn >= 0)) return false;
     g->bx += nx * (BALL_R - d);
     g->by += ny * (BALL_R - d);
     if(vn >= 0) return true;
@@ -420,12 +426,24 @@ static void hit_bumper(Game* g, int i) {
     g->by += ny * (rr - d);
     float vn = g->vx * nx + g->vy * ny;
     if(vn >= 0) return;
-    g->vx += (BUMP_KICK - vn) * nx;
-    g->vy += (BUMP_KICK - vn) * ny;
+    if(g->nest_t > NEST_FRAMES) {
+        /* tired: just a post */
+        g->vx -= 1.3f * vn * nx;
+        g->vy -= 1.3f * vn * ny;
+        return;
+    }
+    g->vx -= vn * nx;
+    g->vy -= vn * ny;
+    /* a bumper never kicks exactly straight: every hit is turned by the next angle of a fixed row,
+       so a ball cannot keep bouncing up and down on one spot */
+    const float* j = bumper_jitter[g->bump_n++ % BUMPER_JITTER];
+    g->vx += BUMP_KICK * (nx * j[0] - ny * j[1]);
+    g->vy += BUMP_KICK * (nx * j[1] + ny * j[0]);
     if(g->bump_cool[i] == 0) {
         g->bump_cool[i] = 4;
         g->bump_t[i] = 8;
         add(g, 100);
+        g->jackpot += POT_STEP;
         g->skill_on = false;
         sound(g, SndBumper);
     }
@@ -475,20 +493,23 @@ static float flipper_move(float a, bool pressed, float* w) {
 static void step(Game* g, bool left, bool right) {
     g->la = flipper_move(g->la, left, &g->lw);
     g->ra = flipper_move(g->ra, right, &g->rw);
-    if(!g->live) return;
+    if(!g->live || g->hold > 0) return;
     g->vy += GRAV * STEP_DT;
     g->bx += g->vx * STEP_DT;
     g->by += g->vy * STEP_DT;
     for(int pass = 0; pass < 2; pass++) {
         for(int i = 0; i < TABLE_LINES; i++) {
             const TableLine* l = &table_lines[i];
-            if(l->kind == LineTarget && !g->up[l->id]) continue;
             if(l->kind == LinePlunger) {
                 float y = plunger_y(g);
                 hit_line(g, l, l->x1, y, l->x2, y);
-            } else {
-                hit_line(g, l, l->x1, l->y1, l->x2, l->y2);
+                continue;
             }
+            /* only the lines at the height of the ball */
+            int top = l->y1 < l->y2 ? l->y1 : l->y2, bottom = l->y1 < l->y2 ? l->y2 : l->y1;
+            if(g->by < (float)top - BALL_R || g->by > (float)bottom + BALL_R) continue;
+            if(l->kind == LineTarget && !g->up[l->id]) continue;
+            hit_line(g, l, l->x1, l->y1, l->x2, l->y2);
         }
         for(int i = 0; i < TABLE_BUMPERS; i++) hit_bumper(g, i);
         hit_flipper(g, PIVOT_LX, PIVOT_LY, g->la, g->lw, 1.0f);
@@ -514,6 +535,8 @@ static void game_frame(Game* g) {
     bool ok = g->ok_pressed, back = g->back_pressed, ld = g->left_down, rd = g->right_down;
     g->ok_pressed = g->back_pressed = g->left_down = g->right_down = false;
     if(g->st == StTitle) {
+        /* the view drifts over the whole table */
+        g->cam += ((float)CAM_MAX * (0.5f + 0.5f * cosf((float)g->tick * 0.006f)) - g->cam) * 0.1f;
         if(ok) new_game(g);
         return;
     }
@@ -558,20 +581,31 @@ static void game_frame(Game* g) {
         if(!ready) g->charge = 0;
     }
     if(g->auto_t > 0 && --g->auto_t == 0 && g->live && g->in_lane) launch(g, 0.8f);
+    /* the scoop lets go of the ball: it drops towards one of the flippers */
+    if(g->hold > 0 && --g->hold == 0) {
+        float side = rndf() < 0.5f ? -1.0f : 1.0f;
+        g->by = SCOOP_Y + 5;
+        g->vy = 70.0f;
+        g->vx = side * (10.0f + 8.0f * rndf());
+        g->scoop_t = 45;
+        sound(g, SndEject);
+    }
 
+    g->py = g->by;
     for(int s = 0; s < SUBSTEPS; s++) step(g, g->key_left, g->key_right);
 
-    for(int i = 0; i < 3; i++) {
+    for(int i = 0; i < TABLE_BUMPERS; i++) {
         if(g->bump_t[i] > 0) g->bump_t[i]--;
         if(g->bump_cool[i] > 0) g->bump_cool[i]--;
     }
     for(int i = 0; i < 2; i++) {
         if(g->sling_t[i] > 0) g->sling_t[i]--;
         if(g->kb_t[i] > 0) g->kb_t[i]--;
+        if(g->loop_t[i] > 0) g->loop_t[i]--;
         /* a finished bank comes back up, once the ball is out of the way */
         if(g->bank_t[i] > 0 && --g->bank_t[i] == 0) {
-            float tx = i == 0 ? 2.0f : 54.0f;
-            if(g->live && absf(g->bx - tx) < 7.0f && g->by > 52.0f && g->by < 86.0f)
+            float tx = i == 0 ? 2.0f : (float)(FIELD_X - 2);
+            if(g->live && absf(g->bx - tx) < 7.0f && g->by > 104.0f && g->by < 138.0f)
                 g->bank_t[i] = 10;
             else
                 g->up[i * 3] = g->up[i * 3 + 1] = g->up[i * 3 + 2] = true;
@@ -579,9 +613,22 @@ static void game_frame(Game* g) {
     }
     if(g->lane_t > 0) g->lane_t--;
     if(g->msg_t > 0) g->msg_t--;
+    if(g->scoop_t > 0) g->scoop_t--;
+    /* the spinner keeps turning for a while: 20 points a turn, and the jackpot grows */
+    if(g->spin > 0) {
+        g->spin_ph += g->spin;
+        while(g->spin_ph >= 1.0f) {
+            g->spin_ph -= 1.0f;
+            add(g, 20);
+            g->jackpot += POT_STEP;
+            sound(g, SndSpin);
+        }
+        g->spin *= 0.965f;
+        if(g->spin < 0.03f) g->spin = g->spin_ph = 0;
+    }
 
-    if(g->live) {
-        if(g->in_lane && g->bx < 56.0f) {
+    if(g->live && g->hold == 0) {
+        if(g->in_lane && g->bx < (float)FIELD_X) {
             /* the ball left the lane: it is in play */
             g->in_lane = false;
             if(g->play_t == 0 && g->save_t < SAVE_FRAMES) g->save_t = SAVE_FRAMES;
@@ -589,10 +636,50 @@ static void game_frame(Game* g) {
         if(!g->in_lane) {
             g->play_t++;
             if(g->save_t > 0) g->save_t--;
-            if(g->skill_on && g->play_t > 240) g->skill_on = false;
+            if(g->skill_on && g->play_t > 300) g->skill_on = false;
+            /* how long the ball has been with the bumpers */
+            if(g->by < 70.0f && g->bx > 8.0f && g->bx < (float)(FIELD_X - 8))
+                g->nest_t++;
+            else if(g->by > 74.0f)
+                g->nest_t = 0;
+            /* the spinner in the left orbit lane: the faster the ball, the longer it turns */
+            if(g->bx < 8.0f && (g->py < (float)SPIN_Y) != (g->by < (float)SPIN_Y)) {
+                float s = absf(g->vy) / 715.0f;
+                if(s > g->spin) g->spin = s;
+            }
+            /* a loop: up through an orbit lane, all the way to the arch */
+            if(g->py >= (float)LOOP_Y && g->by < (float)LOOP_Y) {
+                int side = g->bx < 8.0f ? 0 : (g->bx > (float)(FIELD_X - 8) && g->bx < (float)FIELD_X ? 1 : -1);
+                if(side >= 0 && g->loop_t[side] == 0) {
+                    g->loop_t[side] = 90;
+                    add(g, 300);
+                    say(g, g->pot_lit ? "LOOP" : "JACKPOT LIT", 70);
+                    g->pot_lit = true;
+                    sound(g, SndLoop);
+                }
+            }
+            /* the scoop catches a ball that comes up into it; when it is lit it pays the jackpot */
+            if(g->scoop_t == 0 && absf(g->bx - (float)SCOOP_X) < 2.0f && absf(g->by - (float)SCOOP_Y) < 4.0f) {
+                g->hold = 60;
+                g->bx = SCOOP_X;
+                g->by = SCOOP_Y;
+                g->vx = g->vy = 0;
+                g->skill_on = false;
+                if(g->pot_lit) {
+                    snprintf(g->msg, sizeof(g->msg), "JACKPOT %ld", (long)g->jackpot * g->mult);
+                    g->msg_t = 100;
+                    add(g, g->jackpot);
+                    g->jackpot = JACKPOT;
+                    g->pot_lit = false;
+                    sound(g, SndJackpot);
+                } else {
+                    add(g, 200);
+                    sound(g, SndScoop);
+                }
+            }
             /* a ball that lies still somewhere up the table gets a nudge */
-            if(g->by < 100.0f && g->vx * g->vx + g->vy * g->vy < 16.0f) {
-                if(++g->stuck_t > 150) {
+            if(g->by < (float)(TABLE_H - 28) && g->vx * g->vx + g->vy * g->vy < 16.0f) {
+                if(++g->stuck_t > 120) {
                     g->vx = (rndf() - 0.5f) * 120.0f;
                     g->vy = -60.0f;
                     g->stuck_t = 0;
@@ -600,20 +687,35 @@ static void game_frame(Game* g) {
             } else {
                 g->stuck_t = 0;
             }
+            /* a ball that got into the plunger lane after all is shot again */
+            if(g->bx > (float)FIELD_X + 0.5f && g->by > 40.0f) {
+                g->in_lane = true;
+                g->play_t = 1;
+            }
         }
-        /* kickback: a lit outlane shoots the ball back up the table, once */
-        if(!g->in_lane && g->by > 116.0f && g->vy > 0) {
-            int side = g->bx < 7.0f ? 0 : (g->bx > 49.0f && g->bx < 56.0f ? 1 : -1);
+        /* kickback: a lit outlane shoots the ball back, once. It goes straight up the outlane, and above the
+           guide it is lobbed over to the other flipper, clear of the drop targets */
+        if(!g->in_lane && g->by > (float)(TABLE_H - 12) && g->vy > 0) {
+            int side = g->bx < 7.0f ? 0 : (g->bx > (float)(FIELD_X - 7) && g->bx < (float)FIELD_X ? 1 : -1);
             if(side >= 0 && g->kb[side]) {
                 g->kb[side] = false;
                 g->kb_t[side] = 12;
+                g->kick = side + 1;
                 g->vy = -KICK_UP;
-                g->vx = side == 0 ? 50.0f : -50.0f;
+                g->vx = 0;
                 say(g, "KICKBACK", 70);
                 sound(g, SndKick);
             }
         }
-        if(g->by > SCREEN_H + 5) {
+        if(g->kick && g->by < (float)(TABLE_H - 49)) {
+            /* always the same lob, wherever the ball was in the outlane */
+            g->bx = g->kick == 1 ? 3.5f : (float)FIELD_X - 3.5f;
+            g->by = TABLE_H - 49;
+            g->vx = g->kick == 1 ? KICK_SIDE : -KICK_SIDE;
+            g->vy = -KICK_LOB;
+            g->kick = 0;
+        }
+        if(g->by > (float)(TABLE_H + 5)) {
             g->live = false;
             if(g->save_t > 0) {
                 say(g, "BALL SAVED", 90);
@@ -626,13 +728,14 @@ static void game_frame(Game* g) {
                 if(g->balls > 0) say(g, "BALL LOST", 60);
             }
         }
-    } else if(g->wait_t < 0) {
+    } else if(!g->live && g->wait_t < 0) {
         /* saved: the same ball comes back and is shot into play */
         if(++g->wait_t == 0) {
             int sv = g->save_t;
-            bool lit[3] = {g->lit[0], g->lit[1], g->lit[2]}, kb[2] = {g->kb[0], g->kb[1]};
+            bool lit[TABLE_LANES], kb[2] = {g->kb[0], g->kb[1]};
+            memcpy(lit, g->lit, sizeof(lit));
             serve(g);
-            for(int i = 0; i < 3; i++) g->lit[i] = lit[i];
+            memcpy(g->lit, lit, sizeof(lit));
             g->kb[0] = kb[0];
             g->kb[1] = kb[1];
             g->skill_on = false;
@@ -640,7 +743,7 @@ static void game_frame(Game* g) {
             g->play_t = 1;
             g->auto_t = 20;
         }
-    } else if(g->wait_t > 0 && --g->wait_t == 0) {
+    } else if(!g->live && g->wait_t > 0 && --g->wait_t == 0) {
         if(g->balls > 0) {
             g->mult = 1;
             g->banks[0] = g->banks[1] = false;
@@ -659,14 +762,21 @@ static void game_frame(Game* g) {
             sound(g, SndOver);
         }
     }
+
+    /* the view: the top of the table while the ball is up there, the flippers in time when it comes down */
+    float want = CAM_MAX;
+    if(g->live && g->hold == 0) {
+        want = (g->by + g->vy * (g->vy > 0 ? 0.25f : 0.12f) - 62.0f) * ((float)CAM_MAX / 40.0f);
+        if(want < 0)
+            want = 0;
+        else if(want > (float)CAM_MAX)
+            want = CAM_MAX;
+    }
+    g->cam += (want - g->cam) * 0.18f;
 }
 
 /* ---------- drawing ---------- */
 /* everything goes through these, so nothing is ever drawn off the screen */
-static void dot(Canvas* c, int x, int y) {
-    if(x >= 0 && y >= 0 && x < SCREEN_W && y < SCREEN_H) canvas_draw_dot(c, x, y);
-}
-
 static void box(Canvas* c, int x, int y, int w, int h) {
     if(x < 0) {
         w += x;
@@ -681,16 +791,38 @@ static void box(Canvas* c, int x, int y, int w, int h) {
     if(w > 0 && h > 0) canvas_draw_box(c, x, y, w, h);
 }
 
+/* the same for things on the table: x, y are a place on the table, cam is the row of the table at the top
+   of the view. They move with the view and are cut off under the score bar. */
+static void tdot(Canvas* c, int cam, int x, int y) {
+    y += BAR_H - cam;
+    if(x >= 0 && x < SCREEN_W && y >= BAR_H && y < SCREEN_H) canvas_draw_dot(c, x, y);
+}
+
+static void tbox(Canvas* c, int cam, int x, int y, int w, int h) {
+    y += BAR_H - cam;
+    if(x < 0) {
+        w += x;
+        x = 0;
+    }
+    if(y < BAR_H) {
+        h -= BAR_H - y;
+        y = BAR_H;
+    }
+    if(x + w > SCREEN_W) w = SCREEN_W - x;
+    if(y + h > SCREEN_H) h = SCREEN_H - y;
+    if(w > 0 && h > 0) canvas_draw_box(c, x, y, w, h);
+}
+
 /* a line dot by dot; fat draws a plus on every dot, for the flippers */
-static void line(Canvas* c, int xa, int ya, int xb, int yb, bool fat) {
+static void tline(Canvas* c, int cam, int xa, int ya, int xb, int yb, bool fat) {
     int dx = abs(xb - xa), sx = xa < xb ? 1 : -1, dy = -abs(yb - ya), sy = ya < yb ? 1 : -1, e = dx + dy;
     for(;;) {
-        dot(c, xa, ya);
+        tdot(c, cam, xa, ya);
         if(fat) {
-            dot(c, xa, ya - 1);
-            dot(c, xa, ya + 1);
-            dot(c, xa - 1, ya);
-            dot(c, xa + 1, ya);
+            tdot(c, cam, xa, ya - 1);
+            tdot(c, cam, xa, ya + 1);
+            tdot(c, cam, xa - 1, ya);
+            tdot(c, cam, xa + 1, ya);
         }
         if(xa == xb && ya == yb) break;
         int e2 = 2 * e;
@@ -722,8 +854,8 @@ static void text_center(Canvas* c, const char* t, int y, int s) {
     text(c, t, (SCREEN_W - text_width(t, s)) / 2, y, s);
 }
 
-static void draw_flipper(Canvas* c, int px, int py, float a, float side) {
-    line(c, px, py, iround(px + side * cosf(a) * FLEN), iround(py + sinf(a) * FLEN), true);
+static void draw_flipper(Canvas* c, int cam, int px, int py, float a, float side) {
+    tline(c, cam, px, py, iround((float)px + side * cosf(a) * FLEN), iround((float)py + sinf(a) * FLEN), true);
 }
 
 static void draw_cb(Canvas* c, void* ctx) {
@@ -731,86 +863,111 @@ static void draw_cb(Canvas* c, void* ctx) {
     if(furi_mutex_acquire(g->mutex, 25) != FuriStatusOk) return;
     char buf[32];
     bool blink = (g->tick >> 3) & 1;
+    int cam = iround(g->cam);
+    if(cam < 0)
+        cam = 0;
+    else if(cam > CAM_MAX)
+        cam = CAM_MAX;
     canvas_clear(c);
     canvas_set_color(c, ColorBlack);
 
-    /* the table: runs of dark pixels, row by row */
-    const uint8_t(*run)[2] = table_runs;
-    for(int y = 0; y < SCREEN_H; y++)
-        for(int n = table_run_count[y]; n > 0; n--, run++) canvas_draw_box(c, (*run)[0], y, (*run)[1], 1);
+    /* the part of the table that is in view: runs of dark pixels, row by row */
+    for(int sy = BAR_H; sy < SCREEN_H; sy++) {
+        int y = cam + sy - BAR_H;
+        for(int r = table_row_start[y]; r < table_row_start[y + 1]; r++) canvas_draw_box(c, table_runs[r][0], sy, table_runs[r][1], 1);
+    }
 
     /* lamps of the top lanes */
-    for(int i = 0; i < 3; i++) {
-        bool on = g->st == StTitle ? (int)((g->tick >> 4) % 3) == i :
+    for(int i = 0; i < TABLE_LANES; i++) {
+        bool on = g->st == StTitle ? (int)((g->tick >> 4) % TABLE_LANES) == i :
                                      g->lit[i] || (g->lane_t > 0 && blink) || (g->skill_on && i == g->skill && blink);
         if(on) {
             /* a lit lamp is a small diamond */
             int x = table_lanes[i][0], y = table_lanes[i][1];
-            dot(c, x, y - 2);
-            box(c, x - 1, y - 1, 3, 3);
-            dot(c, x - 2, y);
-            dot(c, x + 2, y);
-            dot(c, x, y + 2);
+            tdot(c, cam, x, y - 2);
+            tbox(c, cam, x - 1, y - 1, 3, 3);
+            tdot(c, cam, x - 2, y);
+            tdot(c, cam, x + 2, y);
+            tdot(c, cam, x, y + 2);
         }
     }
     /* bumpers light up when hit */
     static const int8_t rays[8][2] = {{6, 0}, {5, 5}, {0, 6}, {-5, 5}, {-6, 0}, {-5, -5}, {0, -6}, {5, -5}};
-    for(int i = 0; i < 3; i++) {
+    for(int i = 0; i < TABLE_BUMPERS; i++) {
         if(g->bump_t[i] <= 0) continue;
         int bx = (int)table_bumpers[i][0], by = (int)table_bumpers[i][1];
         for(int y = -4; y <= 4; y++)
             for(int x = -4; x <= 4; x++)
-                if(x * x + y * y <= 18) dot(c, bx + x, by + y);
+                if(x * x + y * y <= 18) tdot(c, cam, bx + x, by + y);
         if(g->bump_t[i] > 4)
-            for(int k = 0; k < 8; k++) dot(c, bx + rays[k][0], by + rays[k][1]);
+            for(int k = 0; k < 8; k++) tdot(c, cam, bx + rays[k][0], by + rays[k][1]);
+    }
+    /* the spinner: a line when it hangs still, a plate when it turns */
+    {
+        static const int8_t plate[4] = {1, 3, 5, 3};
+        int h = g->spin > 0 ? plate[(int)(g->spin_ph * 4.0f) & 3] : 1;
+        tbox(c, cam, 2, SPIN_Y - h / 2, 5, h);
+    }
+    /* the chevrons under the scoop blink while the jackpot is lit */
+    if(g->pot_lit && g->st == StPlay && blink) {
+        canvas_set_color(c, ColorWhite);
+        for(int y = 103; y <= 108; y += 5) {
+            tdot(c, cam, 28, y);
+            tdot(c, cam, 27, y + 1);
+            tdot(c, cam, 29, y + 1);
+            tdot(c, cam, 26, y + 2);
+            tdot(c, cam, 30, y + 2);
+        }
+        canvas_set_color(c, ColorBlack);
     }
     /* slingshots flash */
-    if(g->sling_t[0] > 0) line(c, 8, 90, 14, 108, false);
-    if(g->sling_t[1] > 0) line(c, 48, 90, 42, 108, false);
+    if(g->sling_t[0] > 0) tline(c, cam, 8, TABLE_H - 38, 14, TABLE_H - 20, false);
+    if(g->sling_t[1] > 0) tline(c, cam, FIELD_X - 8, TABLE_H - 38, FIELD_X - 14, TABLE_H - 20, false);
     /* drop targets that are still standing */
     for(int i = 0; i < 6; i++)
-        if(g->up[i]) box(c, i < 3 ? 1 : 54, 58 + (i % 3) * 8, 2, 6);
+        if(g->up[i]) tbox(c, cam, i < 3 ? 1 : FIELD_X - 2, 110 + (i % 3) * 8, 2, 6);
     /* kickback arrows in the outlanes */
     for(int i = 0; i < 2; i++) {
         bool on = g->kb_t[i] > 0 ? blink : (g->kb[i] && g->st != StTitle);
         if(!on) continue;
-        int x = i == 0 ? 3 : 52, y = 119;
-        dot(c, x, y);
-        box(c, x - 1, y + 1, 3, 1);
-        dot(c, x - 2, y + 2);
-        dot(c, x, y + 2);
-        dot(c, x + 2, y + 2);
-        dot(c, x, y + 3);
-        dot(c, x, y + 4);
+        int x = i == 0 ? 3 : FIELD_X - 4, y = TABLE_H - 9;
+        tdot(c, cam, x, y);
+        tbox(c, cam, x - 1, y + 1, 3, 1);
+        tdot(c, cam, x - 2, y + 2);
+        tdot(c, cam, x, y + 2);
+        tdot(c, cam, x + 2, y + 2);
+        tdot(c, cam, x, y + 3);
+        tdot(c, cam, x, y + 4);
     }
     /* ball save lamp between the flippers */
     if(g->st == StPlay && g->save_t > 0 && (g->save_t > 120 || blink)) {
-        dot(c, 28, 120);
-        box(c, 27, 121, 3, 1);
-        box(c, 26, 122, 5, 1);
-        box(c, 27, 123, 3, 1);
-        dot(c, 28, 124);
+        int y = TABLE_H - 8;
+        tdot(c, cam, 28, y);
+        tbox(c, cam, 27, y + 1, 3, 1);
+        tbox(c, cam, 26, y + 2, 5, 1);
+        tbox(c, cam, 27, y + 3, 3, 1);
+        tdot(c, cam, 28, y + 4);
     }
     /* plunger */
     {
         int py = iround(plunger_y(g));
-        box(c, 57, py, 6, 2);
-        box(c, 59, py + 2, 2, SCREEN_H - py - 2);
+        tbox(c, cam, FIELD_X + 1, py, 6, 2);
+        tbox(c, cam, FIELD_X + 3, py + 2, 2, TABLE_H - py - 2);
     }
     /* flippers */
-    draw_flipper(c, PIVOT_LX, PIVOT_LY, g->la, 1.0f);
-    draw_flipper(c, PIVOT_RX, PIVOT_RY, g->ra, -1.0f);
+    draw_flipper(c, cam, PIVOT_LX, PIVOT_LY, g->la, 1.0f);
+    draw_flipper(c, cam, PIVOT_RX, PIVOT_RY, g->ra, -1.0f);
     /* ball: a 5x5 disc with a glint */
     if(g->live) {
         int x = (int)(g->bx + 0.5f) - 2, y = (int)(g->by + 0.5f) - 2;
-        box(c, x + 1, y, 3, 5);
-        box(c, x, y + 1, 5, 3);
+        tbox(c, cam, x + 1, y, 3, 5);
+        tbox(c, cam, x, y + 1, 5, 3);
         canvas_set_color(c, ColorWhite);
-        dot(c, x + 1, y + 1);
+        tdot(c, cam, x + 1, y + 1);
         canvas_set_color(c, ColorBlack);
     }
     /* score bar */
-    box(c, 0, 0, SCREEN_W, 8);
+    box(c, 0, 0, SCREEN_W, BAR_H);
     canvas_set_color(c, ColorWhite);
     if(g->st != StTitle) {
         const char* m = NULL;
@@ -829,7 +986,9 @@ static void draw_cb(Canvas* c, void* ctx) {
                 text(c, buf, 36, 1, 1);
             }
         }
-        for(int i = 0; i < g->balls && i < 4; i++) box(c, SCREEN_W - 4 - i * 4, 2, 3, 3);
+        /* the balls you have left; a long message gets the whole bar */
+        if(!(g->msg_t > 0 && strlen(g->msg) >= 12))
+            for(int i = 0; i < g->balls && i < 4; i++) box(c, SCREEN_W - 4 - i * 4, 2, 3, 3);
     } else {
         snprintf(buf, sizeof(buf), "BEST %ld", (long)g->best);
         text_center(c, buf, 1, 1);
@@ -870,13 +1029,33 @@ static void draw_cb(Canvas* c, void* ctx) {
 static void input_cb(InputEvent* e, void* ctx) {
     FuriMessageQueue* q = ctx;
     AppEvent ev = {.type = EvInput, .input = *e};
-    furi_message_queue_put(q, &ev, 0);
+    /* a key must never get lost: a flipper would stay up */
+    furi_message_queue_put(q, &ev, FuriWaitForever);
 }
 
 static void timer_cb(void* ctx) {
     FuriMessageQueue* q = ctx;
+    /* when the game is held up, the ticks must not fill the queue: the keys need the room */
+    if(furi_message_queue_get_count(q) >= 8) return;
     AppEvent ev = {.type = EvTick};
     furi_message_queue_put(q, &ev, 0);
+}
+
+static Game* game_alloc(void) {
+    Game* g = malloc(sizeof(Game));
+    memset(g, 0, sizeof(Game));
+    g->st = StTitle;
+    g->balls = 3;
+    g->ball_no = g->mult = 1;
+    g->in_lane = true;
+    g->la = g->ra = FLIP_REST;
+    g->cam = CAM_MAX;
+    g->jackpot = JACKPOT;
+    g->pot_lit = true;
+    g->kb[0] = g->kb[1] = true;
+    g->skill = -1;
+    for(int i = 0; i < 6; i++) g->up[i] = true;
+    return g;
 }
 
 /* ---------- main ---------- */
@@ -884,13 +1063,11 @@ int32_t pinball_app(void* p) {
     UNUSED(p);
     srand(furi_get_tick());
 
-    Game* g = malloc(sizeof(Game));
-    memset(g, 0, sizeof(Game));
+    Game* g = game_alloc();
     g->mutex = furi_mutex_alloc(FuriMutexTypeNormal);
-    g->st = StTitle;
-    g->la = g->ra = FLIP_REST;
-    for(int i = 0; i < 6; i++) g->up[i] = true;
     g->best = best_load();
+    g->hz = furi_kernel_get_tick_frequency();
+    g->snd_until = furi_get_tick();
 
     FuriMessageQueue* q = furi_message_queue_alloc(16, sizeof(AppEvent));
     ViewPort* vp = view_port_alloc();
@@ -904,15 +1081,27 @@ int32_t pinball_app(void* p) {
     notification_message(notif, &sequence_display_backlight_enforce_on);
 
     FuriTimer* timer = furi_timer_alloc(timer_cb, FuriTimerTypePeriodic, q);
-    furi_timer_start(timer, furi_kernel_get_tick_frequency() / 60);
+    furi_timer_start(timer, g->hz / 60);
 
+    /* The game runs at 60 frames a second by the clock, not by the timer: a tick plays as many frames as
+       there was time for. So the ball keeps its speed when the Flipper cannot draw 60 pictures a second. */
+    uint32_t last = furi_get_tick(), acc = 0;
     bool running = true;
     AppEvent ev;
     while(running) {
         if(furi_message_queue_get(q, &ev, FuriWaitForever) != FuriStatusOk) continue;
+        bool redraw = false;
         furi_mutex_acquire(g->mutex, FuriWaitForever);
         if(ev.type == EvTick) {
-            game_frame(g);
+            uint32_t now = furi_get_tick();
+            acc += (now - last) * 60;
+            last = now;
+            for(int n = 0; acc >= g->hz && n < MAX_CATCH_UP; n++) {
+                game_frame(g);
+                acc -= g->hz;
+                redraw = true;
+            }
+            if(acc >= g->hz) acc = 0; /* too far behind (the game was held up): do not make up for it */
             sound_play(g, notif);
         } else {
             InputEvent* e = &ev.input;
@@ -950,7 +1139,7 @@ int32_t pinball_app(void* p) {
             }
         }
         furi_mutex_release(g->mutex);
-        if(ev.type == EvTick) view_port_update(vp);
+        if(redraw) view_port_update(vp);
     }
 
     furi_timer_stop(timer);
