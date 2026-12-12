@@ -315,7 +315,10 @@ function render(game,buf){
 if(typeof document!=='undefined'){
 const root=document.querySelector('[data-game="pinball"]');
 if(root){
-const cv=root.querySelector('canvas.lcd'),cx=cv.getContext('2d'),img=cx.createImageData(W,H),buf=new Uint8Array(W*H);
+const cv=root.querySelector('canvas.lcd'),cx=cv.getContext('2d'),buf=new Uint8Array(W*H);
+/* a canvas that is wider than high is the screen of a handheld that lies on its side and is turned by the page:
+   then the frame is written into it turned back, like the real Flipper does */
+const lying=cv.width>cv.height,img=cx.createImageData(cv.width,cv.height);
 const ON=[28,18,8],OFF=[255,138,0];
 const game=makePinball(Math.random),g=game.g;
 try{g.best=+localStorage.getItem('pinballBest')||0}catch(_){}
@@ -325,10 +328,17 @@ const NLL=(document.documentElement.lang||'').indexOf('nl')===0,UI=NLL?{snd:'Gel
 const held={},edge={};
 const dev=root.querySelector('.fz-dev');
 const btns=[...root.querySelectorAll('[data-k]')];
-const vis=(k,on)=>btns.forEach(b=>{if(b.dataset.k===k)b.classList.toggle('on',on)});
+/* on a turned handheld the keys sit where they do on the real Flipper: Down is on the left, Up on the right */
+const turn=dev.closest('.fz-turn');
+const TURNED={up:'right',down:'left',left:'up',right:'down'},UNTURNED={right:'up',left:'down',up:'left',down:'right'};
+const vis=(k,on)=>{const p=turn&&UNTURNED[k]||k;btns.forEach(b=>{if(b.dataset.k===p)b.classList.toggle('on',on)})};
+if(turn){ /* the box around the turned handheld is as wide as the handheld is high */
+ const shell=turn.querySelector('.fz-shell')||dev,fit=()=>{turn.style.width=shell.offsetHeight+'px';turn.style.height=shell.offsetWidth+'px'};
+ fit();try{new ResizeObserver(fit).observe(shell)}catch(_){addEventListener('resize',fit)}
+}
 const down=k=>{if(held[k])return;held[k]=true;edge[k]=true;vis(k,true);wake()};
 const up=k=>{held[k]=false;vis(k,false)};
-btns.forEach(b=>{const k=b.dataset.k;
+btns.forEach(b=>{const k=turn&&TURNED[b.dataset.k]||b.dataset.k;
  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}down(k)});
  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>up(k)));
  b.addEventListener('contextmenu',e=>e.preventDefault());
@@ -367,7 +377,11 @@ function frame(){
  g.ev.length=0;
  if(g.best!==hadBest)try{localStorage.setItem('pinballBest',g.best)}catch(_){}
 }
-function draw(){render(game,buf);const d=img.data;for(let i=0;i<W*H;i++){const c=buf[i]?ON:OFF,j=i*4;d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=255}cx.putImageData(img,0,0)}
+function draw(){
+ render(game,buf);const d=img.data;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=buf[y*W+x]?ON:OFF,j=(lying?(W-1-x)*H+y:y*W+x)*4;d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=255}
+ cx.putImageData(img,0,0);
+}
 /* off screen: pause, and stop drawing until the handheld is back in view */
 let onscreen=true;
 try{const io=new IntersectionObserver(es=>{for(const e of es){onscreen=e.isIntersecting;if(!onscreen){Object.keys(held).forEach(up);if(g.st==='play')g.st='pause'}}});io.observe(dev)}catch(_){}

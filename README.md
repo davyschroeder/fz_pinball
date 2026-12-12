@@ -2,9 +2,9 @@
 
 A 1-bit pinball table for the Flipper Zero. You turn the Flipper a quarter turn, so the screen stands upright (64 pixels wide, 128 high) and the keys sit below it. The Down and Up keys are then on the left and right: those are your flippers.
 
-<img src="screenshots/pinball-handheld.png" alt="The Flipper turned a quarter turn: the pinball table on the upright screen, the keys below it" width="260">
+<img src="screenshots/pinball-handheld.png" alt="A white Flipper Zero turned a quarter turn: the pinball table on the upright screen, the keys below it" width="240">
 
-**Play it in your browser:** [davyschroeder.nl/flipper.html](https://davyschroeder.nl/flipper.html#pinball)
+**Play it in your browser:** [davyschroeder.nl/pinball.html](https://davyschroeder.nl/pinball.html)
 
 ## How to play
 
@@ -67,6 +67,6 @@ It writes `pinball_table.h` for the Flipper and puts the same table into `web/pi
 | `web/pinball.js` | The browser version: the game, and below it the part for the page |
 | `web/index.html` | The browser version as one file that also works from disk |
 
-`web/index.html` is made from the Flipper Zero page of [davyschroeder.nl](https://davyschroeder.nl/flipper.html), which uses `web/pinball.js`.
+`web/index.html` is made from the game's page on [davyschroeder.nl](https://davyschroeder.nl/pinball.html), which uses `web/pinball.js`. On that page the drawn Flipper is turned a quarter turn as well: the picture is written into its lying 128x64 screen turned back, and the keys keep the places they have on the real Flipper.
 
 Invict Game Studio · [davyschroeder.nl](https://davyschroeder.nl)
