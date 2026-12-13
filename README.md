@@ -11,7 +11,8 @@ A 1-bit pinball table for the Flipper Zero. You turn the Flipper a quarter turn,
 - Hold OK to pull the plunger and let go to shoot. The ball drops into one of the four top lanes; the blinking lane is the skill shot, worth 1,000. The flippers shift the lane lights sideways, so you can put the blinking one where the ball will land.
 - Light all four top lanes and everything scores double, then triple, up to 5 times, until the ball is lost.
 - Bumpers are 100 points. A shot all the way up the lane on the far left or right is a loop, worth 300, and the spinner in the left lane gives 20 for every turn.
-- The scoop in the middle pays the jackpot while the arrows under it blink: at least 500, and every bumper hit and spinner turn adds 25. After that, a loop lights it again.
+- A soft shot into the cup in the middle drops into the scoop, which pays the jackpot while the arrows under it blink: at least 500, and every bumper hit and spinner turn adds 25. After that, a loop lights it again.
+- A hard shot into the same cup runs up the ramp, which brings the ball back to the left flipper: 400 points. The third ramp shot starts a multiball with three balls. Until one ball is left, every ramp shot pays the jackpot and the scoop stays lit.
 - Drop targets are 150. Knock down all three on one side for 500 points and a lit kickback on that side, or 1,000 if it was still lit. Both sides in one ball gives an extra ball, once per game.
 - A ball in an outlane is lost, unless the arrow there is lit: then the kickback shoots it back and lobs it over to the other flipper, once. A ball lost in the first seconds comes back for free.
 
@@ -46,18 +47,18 @@ After that the game is also listed under Apps → Games. The high score is kept 
 The C version has **not** been built with ufbt or played on a real Flipper yet. If `ufbt launch` reports an error, please open an issue with the message. What has been done:
 
 - The game logic and the drawing of the C version were run on a PC against a small stand-in for the Flipper API, with the warning flags of the Flipper app build and with address and undefined-behaviour checks on, for about 1,000 seconds of random key mashing. Nothing was drawn off the screen.
-- The C version and the browser version were compared on 26 short scenarios, 4,800 frames together: plunger, top lanes, bumpers, spinner and loops, scoop and jackpot, drop targets, slingshots, flippers, kickbacks, ball save, game over and pause. Score, lights and messages were the same frame for frame, the ball stayed within 0.03 pixel, and the 45 screen pictures taken along the way were the same pixel for pixel. Over a longer time the two do drift apart: the Flipper calculates with 32-bit numbers and the browser with 64-bit ones, and a pinball makes small differences big.
-- The table was play-tested in the browser version by script players, not yet by many people. With nobody at the flippers every ball drains between them. A kickback brought the ball back onto the other flipper in all 400 tries.
+- The C version and the browser version were compared on 34 short scenarios, 6,200 frames together: plunger, top lanes, bumpers, spinner and loops, scoop and jackpot, ramp and multiball, two balls hitting each other, drop targets, slingshots, flippers, kickbacks, ball save, game over and pause. Score, lights and messages were the same frame for frame, the ball stayed within 0.03 pixel, and the 56 screen pictures taken along the way were the same pixel for pixel. Over a longer time the two do drift apart: the Flipper calculates with 32-bit numbers and the browser with 64-bit ones, and a pinball makes small differences big.
+- The table was play-tested in the browser version by script players, not yet by many people. With nobody at the flippers every ball drains between them. A kickback brought the ball back onto the other flipper in all 400 tries. In games that started one ramp shot away from a multiball, no ball got stuck or left the table.
 
 How fast the Flipper draws the table is not known yet. The game counts its frames by the clock, so the ball keeps its speed even when the Flipper cannot draw 60 pictures a second.
 
 ## The table
 
-<img src="screenshots/table.png" alt="The whole table: four top lanes, three bumpers, the island with the scoop, two banks of drop targets, slingshots and flippers" width="192">
+<img src="screenshots/table.png" alt="The whole table: four top lanes, three bumpers, the island with the scoop and the ramp, two banks of drop targets, slingshots and flippers" width="192">
 
 The table is 64 pixels wide and 192 high, one and a half times the screen. The screen shows 120 rows of it under the score bar: the top while the ball is up there, and the flippers in time when it comes down.
 
-From top to bottom: the arch with four top lanes, three bumpers between the two orbit lanes (the spinner hangs in the left one), the island with the scoop in its underside, a bank of three drop targets on each side, and the slingshots, the outlanes with their kickbacks, and the flippers.
+From top to bottom: the arch with four top lanes, three bumpers between the two orbit lanes (the spinner hangs in the left one), the island with the cup in its underside (scoop and ramp entrance; the ramp runs over the island and down the left side as two dotted rails), a bank of three drop targets on each side, and the slingshots, the outlanes with their kickbacks, and the flippers.
 
 Everything the ball can touch is a line or a circle in `tools/table.py`. The picture behind the moving parts is drawn from those same lines, so what you see is what the ball hits. After a change, run:
 

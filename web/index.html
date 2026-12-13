@@ -147,7 +147,8 @@ a.fz-pick:hover{border-color:var(--line-strong);transform:translateY(-2px)}
             <li>Hold OK to pull the plunger and let go to shoot. The ball drops into one of the four top lanes; the blinking lane is the skill shot, worth 1,000. The flippers shift the lane lights sideways, so you can put the blinking one where the ball will land.</li>
             <li>Light all four top lanes and everything scores double, then triple, up to 5 times, until the ball is lost.</li>
             <li>Bumpers are 100 points. A shot all the way up the lane on the far left or right is a loop, worth 300, and the spinner in the left lane gives 20 for every turn.</li>
-            <li>The scoop in the middle pays the jackpot while the arrows under it blink: at least 500, and every bumper hit and spinner turn adds 25. After that, a loop lights it again.</li>
+            <li>A soft shot into the cup in the middle drops into the scoop, which pays the jackpot while the arrows under it blink: at least 500, and every bumper hit and spinner turn adds 25. After that, a loop lights it again.</li>
+            <li>A hard shot into the same cup runs up the ramp, which brings the ball back to the left flipper: 400 points. The third ramp shot starts a multiball with three balls. Until one ball is left, every ramp shot pays the jackpot and the scoop stays lit.</li>
             <li>Drop targets are 150. Knock down all three on one side for 500 points and a lit kickback on that side, or 1,000 if it was still lit. Both sides in one ball gives an extra ball, once per game.</li>
             <li>A ball in an outlane is lost, unless the arrow there is lit: then the kickback shoots it back and lobs it over to the other flipper, once. A ball lost in the first seconds comes back for free.</li>
           </ul>
@@ -181,7 +182,7 @@ ufbt launch</pre>
    The table itself (walls, bumpers, picture) is made by tools/table.py in that repository. */
 {
 /*TABLE-BEGIN*/
-const TABLE={"W":64,"H":192,"lines":[[0,191,0,18,0,0,20],[0,18,0,15,0,0,15],[0,15,1,12,0,0,15],[1,12,3,9,0,0,15],[3,9,5,7,0,0,15],[5,7,7,5,0,0,15],[7,5,10,3,0,0,15],[10,3,13,2,0,0,15],[13,2,16,2,0,0,15],[16,2,47,2,0,0,20],[47,2,50,2,0,0,15],[50,2,53,3,0,0,15],[53,3,56,5,0,0,15],[56,5,58,7,0,0,15],[58,7,60,9,0,0,15],[60,9,62,12,0,0,15],[62,12,63,15,0,0,15],[63,15,63,18,0,0,15],[63,18,63,191,0,0,20],[56,191,56,18,0,0,20],[40,2,43,2,1,0,15],[43,2,46,3,1,0,15],[46,3,49,5,1,0,15],[49,5,51,7,1,0,15],[51,7,53,9,1,0,15],[53,9,55,12,1,0,15],[55,12,56,15,1,0,15],[56,15,56,18,1,0,15],[8,18,8,60,0,0,20],[48,18,48,60,0,0,20],[18,14,18,24,0,0,30],[28,14,28,24,0,0,30],[38,14,38,24,0,0,30],[28,62,48,70,0,0,20],[48,70,32,96,0,0,20],[32,96,32,84,0,0,20],[32,84,24,84,0,0,20],[24,84,24,96,0,0,20],[24,96,8,70,0,0,20],[8,70,28,62,0,0,20],[0,99,6,107,0,0,20],[6,107,0,107,0,0,20],[56,99,50,107,0,0,20],[50,107,56,107,0,0,20],[2,110,2,115,3,0,50],[54,110,54,115,3,3,50],[2,118,2,123,3,1,50],[54,118,54,123,3,4,50],[2,126,2,131,3,2,50],[54,126,54,131,3,5,50],[7,146,7,191,0,0,30],[49,146,49,191,0,0,30],[7,154,13,172,2,0,30],[49,154,43,172,2,1,30],[13,177,23,191,0,0,20],[43,177,33,191,0,0,20],[56,184,63,184,4,0,0]],"bumpers":[[18,35,4.5],[38,35,4.5],[28,48,4.5]],"lanes":[[13,19],[23,19],[33,19],[43,19]],"laneHalf":5,"laneX":59.5,"plungerY":184,"pivotL":[13,174],"pivotR":[43,174],"field":56,"spinY":44,"loopY":22,"scoop":[28,88],"jitter":[9,-13,4,-7,13,-4,7,-9],"bg":"ffffffffffffffffffffffffffffffffffffffffffffffffff0f00000020f0ffff0300000000c1ffff000000000002ff7f000000000004fe3f000000000008fc1f000000000010f80f000000000020f007000000000040e007000000000000e003000000000000c003000000000080c001000e38e00000810100041040000080010004104000008101000410400000808173c411479c038101514411451401810171c411471c0181010104104000018101010410400001810101041040000181010104104000018101010000000001810101000000000181010100000000018101010000000001810101000000000181010100000000018101010e00e00001810181310018030181018120000802018101414e00e404018101414e00e404018101414e00e40401810181200008020181018131001803018101010e00e000018101010000000001810101000000000181010100000000018101010000000001818301003800000181010100c60000018101010082000001810101003901000181010100390100018101010039010001810101008200000181010100c60000018101010038000001810101000000000181010100000000018101010000000001810101000000000181010100000000018101010000000001810101000000000181010100000000018101000000000000810100003800000081010000fe000000810100c0ff070000810100f0ff1f0000810100feffff0000810180ffffff03008101f0ffffff1f008101fcffffff7f008101ffffffffff018101feffffffff008101feffffffff008101fcffffff7f008101fcffffff7f008101f8ffffff3f008101f0ffffff1f008101f0ffffff1f008101e0ffffff0f008101c0ffffff07008101c0ffffff0700810180ffffff0300810180ffffff0300810100ffffff0100810100feffff0000810100fe01ff0000810100fc397f0000810100fc457f0000810100f8453f0000810100f0451f0000810100f0391f0000810100e0010f0000810100c001070000810100c001070000810100800103000081010080010300008101000001010000810100000000000081010000000000008101000000000000810300000000008081070000000000c081070000000000c0810f0000100000e0811f0000280000f0813f0000440000f8813f0000000000f8817f0000000000fc8101e00010000e008101600028000c008101a00044000a0081010001000001008101000000000000810100000000000081010000000000008101000000000000810100000000000081010000000000008101040000004000810106000000c000810107000000c001810106000000c0008101040000004000810100001000000081010000280000008101000010000000810100000000000081010000000000008101000000000000810100000000000081010000000000008101000000000000810100000000000081010004004000008101000a00a00000810100040040000081010000000000008101000000000000810100000000000081010000000000008101000000000000810100001000000081010000280000008101000010000000810100000000000081010000000000008181000000000002818100000000000281810000000000028181000000000002818100000000000281810000000000028181000000000002818100000000000281810000000000028181000000000002818101000000000381810100000000038181010000000003818103000000800381810300000080038181030000008003818107000000c003818107000000c003818107000000c00381810f000000e00381810f000000e00381810f000000e00381811f000000f00381811f000000f00381811f000000f00381813f000000f80381813f000000f80381817f000000fc0381817f000000fc0381817f000000fc0381811f000000f00381813f000000f80381817f000000fc0381817f000000fc038181ff000000fe038181ff010000ff038181ff030080ff038181ff030080ff038181ff0700c0ff038181ff0f00e0ff038181ff0f00e0ff038181ff1f00f0ff038181ff3f00f8ff038181ff7f00fcff038181ff7f00fcff038181ffff00feff0381"};
+const TABLE={"W":64,"H":192,"lines":[[0,191,0,18,0,0,20],[0,18,0,15,0,0,15],[0,15,1,12,0,0,15],[1,12,3,9,0,0,15],[3,9,5,7,0,0,15],[5,7,7,5,0,0,15],[7,5,10,3,0,0,15],[10,3,13,2,0,0,15],[13,2,16,2,0,0,15],[16,2,47,2,0,0,20],[47,2,50,2,0,0,15],[50,2,53,3,0,0,15],[53,3,56,5,0,0,15],[56,5,58,7,0,0,15],[58,7,60,9,0,0,15],[60,9,62,12,0,0,15],[62,12,63,15,0,0,15],[63,15,63,18,0,0,15],[63,18,63,191,0,0,20],[56,191,56,18,0,0,20],[40,2,43,2,1,0,15],[43,2,46,3,1,0,15],[46,3,49,5,1,0,15],[49,5,51,7,1,0,15],[51,7,53,9,1,0,15],[53,9,55,12,1,0,15],[55,12,56,15,1,0,15],[56,15,56,18,1,0,15],[8,18,8,60,0,0,20],[48,18,48,60,0,0,20],[18,14,18,24,0,0,30],[28,14,28,24,0,0,30],[38,14,38,24,0,0,30],[28,62,48,70,0,0,20],[48,70,34,96,0,0,20],[34,96,32,92,0,0,20],[32,92,32,84,0,0,20],[32,84,24,84,0,0,20],[24,84,24,92,0,0,20],[24,92,22,96,0,0,20],[22,96,8,70,0,0,20],[8,70,28,62,0,0,20],[0,99,6,107,0,0,20],[6,107,0,107,0,0,20],[56,99,50,107,0,0,20],[50,107,56,107,0,0,20],[2,110,2,115,3,0,50],[54,110,54,115,3,3,50],[2,118,2,123,3,1,50],[54,118,54,123,3,4,50],[2,126,2,131,3,2,50],[54,126,54,131,3,5,50],[7,146,7,191,0,0,30],[49,146,49,191,0,0,30],[7,154,12,172,2,0,30],[49,154,44,172,2,1,30],[12,177,23,191,0,0,20],[44,177,33,191,0,0,20],[56,184,63,184,4,0,0]],"bumpers":[[18,35,4.5],[38,35,4.5],[28,48,4.5]],"lanes":[[13,19],[23,19],[33,19],[43,19]],"laneHalf":5,"laneX":59.5,"plungerY":184,"pivotL":[12,174],"pivotR":[44,174],"field":56,"spinY":44,"loopY":22,"scoop":[28,88],"jitter":[9,-13,4,-7,13,-4,7,-9],"ramp":[[28,90],[28,77],[26,72.5],[22,70],[17,70.5],[13.5,73.5],[12.5,78],[12.5,147]],"rampLen":[0.0,13.0,17.92,22.64,27.66,32.27,36.88,105.88],"rampLock":4,"rampLamps":[[37,72],[40,77],[37,82]],"bg":"ffffffffffffffffffffffffffffffffffffffffffffffffff0f00000020f0ffff0300000000c1ffff000000000002ff7f000000000004fe3f000000000008fc1f000000000010f80f000000000020f007000000000040e007000000000000e003000000000000c003000000000080c001000e38e00000810100041040000080010004104000008101000410400000808173c411479c038101514411451401810171c411471c0181010104104000018101010410400001810101041040000181010104104000018101010000000001810101000000000181010100000000018101010000000001810101000000000181010100000000018101010e00e00001810181310018030181018120000802018101414e00e404018101414e00e404018101414e00e40401810181200008020181018131001803018101010e00e000018101010000000001810101000000000181010100000000018101010000000001818301003800000181010100c60000018101010082000001810101003901000181010100390100018101010039010001810101008200000181010100c60000018101010038000001810101000000000181010100000000018101010000000001810101000000000181010100000000018101010000000001810101000000000181010100000000018101000000000000810100003800000081010000fe000000810100c0ff070000810100f0ff1f0000810100feffff000081018001ffff030081017000feff1f0081013c00f8ff7f0081011f00f0ffff0181010e00e08fff0081010600e0afff008101043cc08f7f008101047ec0ff7f00810108ff80ff3f0081010aff807f3c00810110ff817f1d00810112ff817f1c00810120ff81ff0f00810122ff81ff0f00810140ff818f0700810142ff81af0700810180ff818f0300810102ff81ff0100810100ff01ff0100810102ff39ff0000810100fe45ff0000810102fd457f0000810100fc457f0000810102f9393f0000810100f8013f0000810102f1011f0000810100f0001f0000810102e1000e000081010060000e00008101024100040000810100000000000081010201000000008101000000000000810302010000008081070000000000c081070201000000c0810f0000100000e0811f0201280000f0813f0000440000f8813f0201000000f8817f0000000000fc8101020710c00100810100032880010081010205444001008101000800200000810102010000000081010000000000008101020100000000810100000000000081010201000000008101000000000000810102210008000081010030001800008101023900380000810100300018000081010221000800008101000010000000810102012800000081010000100000008101020100000000810100000000000081010201000000008101000000000000810102010000000081010000000000008101020100000000810100200008000081010251001400008101002000080000810102010000000081010000000000008101020100000000810100000000000081010201000000008101000010000000810102012800000081010000100000008101020100000000810100000000000081810201000000028181000000000002818100000000000281810000000000028181000000000002818100000000000281810000000000028181000000000002818100000000000281810000000000028181010000000003818101000000000381810100000000038181010000000003818103000000800381810300000080038181030000008003818107000000c003818107000000c003818107000000c003818107000000c00381810f000000e00381810f000000e00381810f000000e00381810f000000e00381811f000000f00381811f000000f00381813f000000f80381813f000000f80381813f000000f80381810f000000e00381811f000000f00381813f000000f80381817f000000fc0381817f000000fc038181ff000000fe038181ff010000ff038181ff030080ff038181ff0700c0ff038181ff0700c0ff038181ff0f00e0ff038181ff1f00f0ff038181ff3f00f8ff038181ff3f00f8ff038181ff7f00fcff038181ffff00feff0381"};
 /*TABLE-END*/
 
 /* ---------- the game, without any browser parts (also runs in Node for testing) ---------- */
@@ -189,10 +190,11 @@ const W=64,H=128;            /* the upright screen */
 const BAR=8,VIEW=H-BAR;      /* the score bar, and the rows of the table that fit under it */
 const TH=TABLE.H,CAM_MAX=TH-VIEW; /* the table is higher than that: the view scrolls with the ball */
 const R=2.5;                 /* ball radius */
+const NB=3;                  /* most balls in play at once */
 const GRAV=140;              /* pixels per second squared down the table */
 const SUB=4,DT=1/240;        /* 60 frames a second, 4 physics steps per frame */
 const VMAX=380;
-const FLEN=11.5,FRAD=1.5;    /* flipper length and half thickness */
+const FLEN=12.5,FRAD=1.5;    /* flipper length and half thickness */
 const REST=28*Math.PI/180,RAISED=-28*Math.PI/180;
 const W_UP=24,W_DOWN=14;     /* flipper speed in radians per second */
 const BUMP_KICK=150,SLING_KICK=100,SLING_MIN=55;
@@ -201,44 +203,64 @@ const SAVE_FRAMES=8*60;      /* ball save after a ball comes into play */
 const KICK_UP=135,KICK_LOB=90,KICK_SIDE=22; /* a kickback shoots the ball up its outlane and then lobs it to the other flipper */
 const JACKPOT=500,POT_STEP=25; /* what the scoop pays at least, and what every bumper hit and spinner turn adds */
 const NEST_FRAMES=8*60;      /* after this long with the bumpers they stop kicking until the ball has left */
+const RAMP_MIN=175;          /* a ball that comes up into the cup at least this fast takes the ramp; a slower one drops into the scoop */
+const RAMP_CRUISE=75;        /* the speed a ball settles to on the ramp */
+const RAMP_SHOTS=3;          /* so many ramp shots start a multiball */
+const LOCK_FRAMES=150;       /* the ball waits this long on the ramp while the other balls come into play */
+const MB_SAVE=10*60;         /* ball save at the start of a multiball */
 const WALL=0,GATE=1,SLING=2,TARGET=3,PLUNGER=4;
 /* a bumper never kicks exactly straight: every hit is turned by the next of these angles (degrees),
    so a ball cannot keep bouncing up and down on one spot */
 const JITTER=TABLE.jitter.map(d=>[Math.cos(d*Math.PI/180),Math.sin(d*Math.PI/180)]);
 
 function makePinball(rand){
- const T=TABLE,L=T.lines,NL=T.lanes.length,FIELD=T.field;
+ const T=TABLE,L=T.lines,NL=T.lanes.length,FIELD=T.field,RP=T.ramp,RL=T.rampLen,RTOT=RL[RL.length-1];
+ const mkBall=()=>({x:0,y:0,vx:0,vy:0,py:0,live:false,inLane:false,hold:0,kick:0,nestT:0,stuckT:0,autoT:0,
+  ramp:false,rs:0,rv:0,lock:0,laneIn:T.lanes.map(()=>false)});
  const g={st:'title',tick:0,score:0,best:0,balls:3,ballNo:1,mult:1,
-  bx:0,by:0,vx:0,vy:0,py:0,live:false,inLane:true,
+  b:[mkBall(),mkBall(),mkBall()],queue:0,serveT:0,
   charge:0,charging:false,needRelease:false,
   la:REST,lw:0,ra:REST,rw:0,
-  lit:T.lanes.map(()=>false),laneIn:T.lanes.map(()=>false),skill:-1,skillOn:false,
+  lit:T.lanes.map(()=>false),skill:-1,skillOn:false,
   up:[true,true,true,true,true,true],bankT:[0,0],banks:[false,false],extra:false,
-  kb:[true,true],kbT:[0,0],kick:0,
-  saveT:0,bumpT:[0,0,0],bumpCool:[0,0,0],bumpN:0,nestT:0,slingT:[0,0],laneT:0,
+  kb:[true,true],kbT:[0,0],
+  saveT:0,bumpT:[0,0,0],bumpCool:[0,0,0],bumpN:0,slingT:[0,0],laneT:0,
   spin:0,spinPh:0,loopT:[0,0],
-  jackpot:JACKPOT,potLit:true,hold:0,scoopT:0,
-  msg:'',msgT:0,waitT:0,autoT:0,stuckT:0,playT:0,newBest:false,
+  jackpot:JACKPOT,potLit:true,scoopT:0,
+  ramps:0,mb:false,
+  msg:'',msgT:0,waitT:0,playT:0,newBest:false,
   cam:CAM_MAX,
   ev:[]};
 
  function say(m,t){g.msg=m;g.msgT=t||80}
  function add(p){g.score+=p*g.mult}
+ /* a ball on the plunger; auto > 0: it is shot into play by itself after so many frames */
+ function putBall(auto){
+  for(const b of g.b)if(!b.live){
+   b.x=T.laneX;b.y=b.py=T.plungerY-R;b.vx=b.vy=0;b.live=true;b.inLane=true;
+   b.hold=b.kick=b.nestT=b.stuckT=b.lock=0;b.autoT=auto;b.ramp=false;b.laneIn.fill(false);
+   return;
+  }
+ }
+ /* a new turn: one ball on the plunger */
  function serve(){
-  g.bx=T.laneX;g.by=g.py=T.plungerY-R;g.vx=0;g.vy=0;g.live=true;g.inLane=true;g.charge=0;g.charging=false;g.needRelease=true;
-  g.lit.fill(false);g.laneIn.fill(false);g.skill=(rand()*NL)|0;g.skillOn=true;
-  g.kb=[true,true];g.kick=0;g.saveT=0;g.playT=0;g.stuckT=0;g.autoT=0;g.hold=0;g.nestT=0;
+  for(const b of g.b)b.live=false;
+  g.queue=0;g.serveT=0;g.charge=0;g.charging=false;g.needRelease=true;
+  g.lit.fill(false);g.skill=(rand()*NL)|0;g.skillOn=true;
+  g.kb=[true,true];g.saveT=0;g.playT=0;
+  putBall(0);
  }
  function newGame(){
   g.st='play';g.score=0;g.balls=3;g.ballNo=1;g.mult=1;g.newBest=false;g.extra=false;g.jackpot=JACKPOT;g.potLit=true;
   g.up.fill(true);g.bankT=[0,0];g.banks=[false,false];
   g.bumpT=[0,0,0];g.bumpN=0;g.slingT=[0,0];g.kbT=[0,0];g.loopT=[0,0];g.spin=0;g.spinPh=0;g.scoopT=0;
+  g.ramps=0;g.mb=false;
   g.msgT=0;g.waitT=0;g.laneT=0;g.la=g.ra=REST;
   serve();say('BALL 1',70);g.ev.push('start');
  }
- function launch(power){
+ function launch(b,power){
   /* the plunger snaps back to its rest position and takes the ball with it */
-  g.by=T.plungerY-R;g.vy=-(LAUNCH_MIN+(LAUNCH_MAX-LAUNCH_MIN)*power);g.vx=0;g.charge=0;g.charging=false;g.ev.push('launch');
+  b.y=T.plungerY-R;b.vy=-(LAUNCH_MIN+(LAUNCH_MAX-LAUNCH_MIN)*power);b.vx=0;g.charge=0;g.charging=false;g.ev.push('launch');
  }
  /* the flippers also shift the lights of the top lanes sideways */
  function rotateLanes(dir){
@@ -259,69 +281,102 @@ function makePinball(rand){
  }
  function targetHit(id){
   g.up[id]=false;add(150);g.skillOn=false;g.ev.push('target');
-  const b=id<3?0:1,o=b*3;
+  const k=id<3?0:1,o=k*3;
   if(!g.up[o]&&!g.up[o+1]&&!g.up[o+2]){
    /* a finished bank lights the kickback on its own side again; both banks in one ball: extra ball */
-   add(g.kb[b]?1000:500);g.bankT[b]=50;g.banks[b]=true;g.kb[b]=true;
+   add(g.kb[k]?1000:500);g.bankT[k]=50;g.banks[k]=true;g.kb[k]=true;
    if(g.banks[0]&&g.banks[1]&&!g.extra){g.extra=true;g.balls++;say('EXTRA BALL',110);g.ev.push('extra')}
    else{say('KICKBACK LIT',90);g.ev.push('bank')}
   }
  }
+ function payJackpot(){say('JACKPOT '+g.jackpot*g.mult,100);add(g.jackpot);g.jackpot=JACKPOT;g.ev.push('jackpot')}
+ /* the ball takes the ramp. Three ramp shots start a multiball: the ball waits on the ramp while two more
+    are shot into play. During a multiball every ramp shot pays the jackpot. */
+ function enterRamp(b){
+  b.ramp=true;b.rs=Math.max(0,RP[0][1]-b.y);b.rv=Math.min(300,-b.vy);b.vx=b.vy=0;b.kick=0;g.skillOn=false;
+  if(g.mb){payJackpot();return}
+  if(++g.ramps>=RAMP_SHOTS){
+   add(1000);g.mb=true;b.lock=LOCK_FRAMES;g.queue+=NB-1;g.serveT=20;g.potLit=true;
+   if(g.saveT<MB_SAVE)g.saveT=MB_SAVE;
+   say('MULTIBALL',150);g.ev.push('multiball');
+  }else{add(400);say('RAMP '+g.ramps+' OF '+RAMP_SHOTS,70);g.ev.push('ramp')}
+ }
+ /* one frame of a ball on the ramp: it follows the track and touches nothing else */
+ function rampMove(b){
+  if(b.lock>0&&b.rs>=RL[T.rampLock]){b.rs=RL[T.rampLock];b.lock--}
+  else{b.rv+=(RAMP_CRUISE-b.rv)*0.08;b.rs+=b.rv/60}
+  if(b.rs>=RTOT){const e=RP[RP.length-1];b.ramp=false;b.x=e[0];b.y=b.py=e[1];b.vx=0;b.vy=b.rv;return}
+  let i=0;while(b.rs>=RL[i+1])i++;
+  const t=(b.rs-RL[i])/(RL[i+1]-RL[i]),dx=RP[i+1][0]-RP[i][0],dy=RP[i+1][1]-RP[i][1],il=b.rv/(RL[i+1]-RL[i]);
+  b.x=RP[i][0]+dx*t;b.y=RP[i][1]+dy*t;b.vx=dx*il;b.vy=dy*il;
+ }
 
  /* ball against a line; returns true when it touched */
- function hitLine(l,x1,y1,x2,y2){
+ function hitLine(b,l,x1,y1,x2,y2){
   const dx=x2-x1,dy=y2-y1,len2=dx*dx+dy*dy;
-  let t=((g.bx-x1)*dx+(g.by-y1)*dy)/len2;if(t<0)t=0;else if(t>1)t=1;
-  const ox=g.bx-(x1+t*dx),oy=g.by-(y1+t*dy),d2=ox*ox+oy*oy;
+  let t=((b.x-x1)*dx+(b.y-y1)*dy)/len2;if(t<0)t=0;else if(t>1)t=1;
+  const ox=b.x-(x1+t*dx),oy=b.y-(y1+t*dy),d2=ox*ox+oy*oy;
   if(d2>=R*R)return false;
   let d=Math.sqrt(d2),nx,ny;
   if(d>1e-4){nx=ox/d;ny=oy/d}else{d=0;const il=1/Math.sqrt(len2);nx=-dy*il;ny=dx*il}
-  let vn=g.vx*nx+g.vy*ny;
+  let vn=b.vx*nx+b.vy*ny;
   /* a gate is one way: it only stops a ball that is on its right-hand side and moves towards it */
-  if(l[4]===GATE&&(dx*(g.by-y1)-dy*(g.bx-x1)<=0||vn>=0))return false;
-  g.bx+=nx*(R-d);g.by+=ny*(R-d);
+  if(l[4]===GATE&&(dx*(b.y-y1)-dy*(b.x-x1)<=0||vn>=0))return false;
+  b.x+=nx*(R-d);b.y+=ny*(R-d);
   if(vn>=0)return true;
   const sp=-vn;
   let e=sp<22?0:l[6]/100;
   if(l[4]===SLING&&sp>SLING_MIN){
    const out=Math.max(e*sp,SLING_KICK);
-   g.vx+=(sp+out)*nx;g.vy+=(sp+out)*ny;
+   b.vx+=(sp+out)*nx;b.vy+=(sp+out)*ny;
    g.slingT[l[5]]=8;add(10);g.skillOn=false;g.ev.push('sling');
    return true;
   }
-  g.vx-=(1+e)*vn*nx;g.vy-=(1+e)*vn*ny;
+  b.vx-=(1+e)*vn*nx;b.vy-=(1+e)*vn*ny;
   if(l[4]===TARGET&&sp>12)targetHit(l[5]);
   return true;
  }
- function hitBumper(i){
-  const b=T.bumpers[i],ox=g.bx-b[0],oy=g.by-b[1],rr=R+b[2],d2=ox*ox+oy*oy;
+ function hitBumper(b,i){
+  const c=T.bumpers[i],ox=b.x-c[0],oy=b.y-c[1],rr=R+c[2],d2=ox*ox+oy*oy;
   if(d2>=rr*rr)return;
   let d=Math.sqrt(d2),nx=0,ny=-1;
   if(d>1e-4){nx=ox/d;ny=oy/d}
-  g.bx+=nx*(rr-d);g.by+=ny*(rr-d);
-  const vn=g.vx*nx+g.vy*ny;
+  b.x+=nx*(rr-d);b.y+=ny*(rr-d);
+  const vn=b.vx*nx+b.vy*ny;
   if(vn>=0)return;
-  if(g.nestT>NEST_FRAMES){g.vx-=1.3*vn*nx;g.vy-=1.3*vn*ny;return} /* tired: just a post */
-  g.vx-=vn*nx;g.vy-=vn*ny;
+  if(b.nestT>NEST_FRAMES){b.vx-=1.3*vn*nx;b.vy-=1.3*vn*ny;return} /* tired: just a post */
+  b.vx-=vn*nx;b.vy-=vn*ny;
   const j=JITTER[g.bumpN++%JITTER.length];
-  g.vx+=BUMP_KICK*(nx*j[0]-ny*j[1]);g.vy+=BUMP_KICK*(nx*j[1]+ny*j[0]);
+  b.vx+=BUMP_KICK*(nx*j[0]-ny*j[1]);b.vy+=BUMP_KICK*(nx*j[1]+ny*j[0]);
   if(g.bumpCool[i]===0){g.bumpCool[i]=4;g.bumpT[i]=8;add(100);g.jackpot+=POT_STEP;g.skillOn=false;g.ev.push('bumper')}
  }
  /* ball against a flipper: side is +1 for the left one, -1 for the right one (mirrored) */
- function hitFlipper(px,py,a,w,side){
+ function hitFlipper(b,px,py,a,w,side){
   const dx=side*Math.cos(a)*FLEN,dy=Math.sin(a)*FLEN;
-  let t=((g.bx-px)*dx+(g.by-py)*dy)/(FLEN*FLEN);if(t<0)t=0;else if(t>1)t=1;
-  const cx=px+t*dx,cy=py+t*dy,ox=g.bx-cx,oy=g.by-cy,rr=R+FRAD,d2=ox*ox+oy*oy;
+  let t=((b.x-px)*dx+(b.y-py)*dy)/(FLEN*FLEN);if(t<0)t=0;else if(t>1)t=1;
+  const cx=px+t*dx,cy=py+t*dy,ox=b.x-cx,oy=b.y-cy,rr=R+FRAD,d2=ox*ox+oy*oy;
   if(d2>=rr*rr)return;
   let d=Math.sqrt(d2),nx=0,ny=-1;
   if(d>1e-4){nx=ox/d;ny=oy/d}
-  g.bx+=nx*(rr-d);g.by+=ny*(rr-d);
+  b.x+=nx*(rr-d);b.y+=ny*(rr-d);
   /* how fast the flipper surface moves at the point of contact */
   const rx=cx-px,ry=cy-py,sx=-side*w*ry,sy=side*w*rx;
-  const vn=(g.vx-sx)*nx+(g.vy-sy)*ny;
+  const vn=(b.vx-sx)*nx+(b.vy-sy)*ny;
   if(vn>=0)return;
   const e=-vn<22?0:0.25;
-  g.vx-=(1+e)*vn*nx;g.vy-=(1+e)*vn*ny;
+  b.vx-=(1+e)*vn*nx;b.vy-=(1+e)*vn*ny;
+ }
+ /* two balls against each other; a ball that the scoop holds does not move */
+ function hitBall(p,q){
+  const ox=q.x-p.x,oy=q.y-p.y,d2=ox*ox+oy*oy;
+  if(d2>=4*R*R)return;
+  let d=Math.sqrt(d2),nx=1,ny=0;
+  if(d>1e-4){nx=ox/d;ny=oy/d}
+  const ov=2*R-d,vn=(p.vx-q.vx)*nx+(p.vy-q.vy)*ny;
+  if(q.hold>0){p.x-=nx*ov;p.y-=ny*ov;if(vn>0){p.vx-=1.5*vn*nx;p.vy-=1.5*vn*ny}return}
+  if(p.hold>0){q.x+=nx*ov;q.y+=ny*ov;if(vn>0){q.vx+=1.5*vn*nx;q.vy+=1.5*vn*ny}return}
+  p.x-=nx*ov/2;p.y-=ny*ov/2;q.x+=nx*ov/2;q.y+=ny*ov/2;
+  if(vn>0){const k=0.9*vn;p.vx-=k*nx;p.vy-=k*ny;q.vx+=k*nx;q.vy+=k*ny}
  }
  function plungerY(){return T.plungerY+5*g.charge}
 
@@ -334,29 +389,46 @@ function makePinball(rand){
   t=right?RAISED:REST;p=g.ra;
   if(g.ra>t)g.ra=Math.max(t,g.ra-W_UP*DT);else if(g.ra<t)g.ra=Math.min(t,g.ra+W_DOWN*DT);
   g.rw=(g.ra-p)/DT;
-  if(!g.live||g.hold>0)return;
-  g.vy+=GRAV*DT;
-  g.bx+=g.vx*DT;g.by+=g.vy*DT;
-  for(let pass=0;pass<2;pass++){
-   for(let i=0;i<L.length;i++){
-    const l=L[i];
-    /* only the lines at the height of the ball */
-    if(l[4]!==PLUNGER&&(g.by<Math.min(l[1],l[3])-R||g.by>Math.max(l[1],l[3])+R))continue;
-    if(l[4]===TARGET&&!g.up[l[5]])continue;
-    if(l[4]===PLUNGER){const y=plungerY();hitLine(l,l[0],y,l[2],y)}
-    else hitLine(l,l[0],l[1],l[2],l[3]);
+  for(const b of g.b){
+   if(!b.live||b.hold>0||b.ramp)continue;
+   b.vy+=GRAV*DT;
+   b.x+=b.vx*DT;b.y+=b.vy*DT;
+   for(let pass=0;pass<2;pass++){
+    for(let i=0;i<L.length;i++){
+     const l=L[i];
+     /* only the lines at the height of the ball */
+     if(l[4]!==PLUNGER&&(b.y<Math.min(l[1],l[3])-R||b.y>Math.max(l[1],l[3])+R))continue;
+     if(l[4]===TARGET&&!g.up[l[5]])continue;
+     if(l[4]===PLUNGER){const y=plungerY();hitLine(b,l,l[0],y,l[2],y)}
+     else hitLine(b,l,l[0],l[1],l[2],l[3]);
+    }
+    for(let i=0;i<T.bumpers.length;i++)hitBumper(b,i);
+    hitFlipper(b,T.pivotL[0],T.pivotL[1],g.la,g.lw,1);
+    hitFlipper(b,T.pivotR[0],T.pivotR[1],g.ra,g.rw,-1);
    }
-   for(let i=0;i<T.bumpers.length;i++)hitBumper(i);
-   hitFlipper(T.pivotL[0],T.pivotL[1],g.la,g.lw,1);
-   hitFlipper(T.pivotR[0],T.pivotR[1],g.ra,g.rw,-1);
+   const v2=b.vx*b.vx+b.vy*b.vy;
+   if(v2>VMAX*VMAX){const s=VMAX/Math.sqrt(v2);b.vx*=s;b.vy*=s}
+   /* top lanes */
+   for(let i=0;i<NL;i++){
+    const inside=Math.abs(b.x-T.lanes[i][0])<T.laneHalf-0.5&&Math.abs(b.y-T.lanes[i][1])<3;
+    if(inside&&!b.laneIn[i])laneHit(i);
+    b.laneIn[i]=inside;
+   }
+   /* the cup in the island: a fast ball takes the ramp, a slower one drops into the scoop,
+      which pays the jackpot when it is lit */
+   if(!b.inLane&&Math.abs(b.y-T.scoop[1])<4){
+    const off=Math.abs(b.x-T.scoop[0]);
+    if(b.vy<-RAMP_MIN&&off<3.5)enterRamp(b);
+    else if(off<2&&g.scoopT===0&&!g.b.some(o=>o.live&&o.hold>0)){
+     b.hold=60;b.x=T.scoop[0];b.y=T.scoop[1];b.vx=b.vy=0;g.skillOn=false;
+     if(g.potLit){payJackpot();g.potLit=g.mb}
+     else{add(200);g.ev.push('scoop')}
+    }
+   }
   }
-  const v2=g.vx*g.vx+g.vy*g.vy;
-  if(v2>VMAX*VMAX){const s=VMAX/Math.sqrt(v2);g.vx*=s;g.vy*=s}
-  /* top lanes */
-  for(let i=0;i<NL;i++){
-   const inside=Math.abs(g.bx-T.lanes[i][0])<T.laneHalf-0.5&&Math.abs(g.by-T.lanes[i][1])<3;
-   if(inside&&!g.laneIn[i])laneHit(i);
-   g.laneIn[i]=inside;
+  for(let i=0;i<NB;i++)for(let j=i+1;j<NB;j++){
+   const p=g.b[i],q=g.b[j];
+   if(p.live&&q.live&&!p.ramp&&!q.ramp&&!(p.hold>0&&q.hold>0))hitBall(p,q);
   }
  }
 
@@ -373,30 +445,49 @@ function makePinball(rand){
   if(k.back){g.st='pause';g.ev.push('click');return}
   if(k.leftDown){rotateLanes(-1);g.ev.push('flip')}
   if(k.rightDown){rotateLanes(1);g.ev.push('flip')}
+  /* the turn is over: the next ball, or the end of the game */
+  if(g.waitT>0&&--g.waitT===0){
+   if(g.balls>0){g.mult=1;g.banks=[false,false];g.ballNo++;serve();say('BALL '+g.ballNo,70)}
+   else{
+    g.st='over';g.tick=0;
+    if(g.score>g.best){g.best=g.score;g.newBest=true}
+    g.ev.push('over');
+    return;
+   }
+  }
+  /* balls that still have to come into play (a saved ball, a multiball): one at a time, when the lane is free */
+  if(g.queue>0&&!g.b.some(b=>b.live&&b.inLane)){
+   if(g.serveT>0)g.serveT--;else{putBall(20);g.queue--;g.serveT=30}
+  }
   /* plunger: hold to pull, let go to shoot.
      A key that was already down when the ball arrived (the OK that started the game) does not pull. */
   if(!k.plunge)g.needRelease=false;
-  const ready=g.live&&g.inLane&&g.by>plungerY()-R-1.5&&Math.abs(g.vy)<25;
-  if(ready&&g.autoT===0){
+  let rb=null;
+  for(const b of g.b)if(b.live&&b.inLane&&b.autoT===0&&b.y>plungerY()-R-1.5&&Math.abs(b.vy)<25){rb=b;break}
+  if(rb){
    if(k.plunge&&!g.needRelease){g.charging=true;g.charge=Math.min(1,g.charge+1/55)}
-   else if(g.charging)launch(g.charge);
-  }else if(!k.plunge){g.charging=false;if(!ready)g.charge=0}
-  if(g.autoT>0&&--g.autoT===0&&g.live&&g.inLane)launch(0.8);
-  /* the scoop lets go of the ball: it drops towards one of the flippers */
-  if(g.hold>0&&--g.hold===0){
-   g.by=T.scoop[1]+5;g.vy=70;g.vx=(rand()<0.5?-1:1)*(10+8*rand());g.scoopT=45;g.ev.push('eject');
+   else if(g.charging)launch(rb,g.charge);
+  }else if(!k.plunge){g.charging=false;g.charge=0}
+  for(const b of g.b){
+   if(!b.live)continue;
+   if(b.autoT>0&&--b.autoT===0&&b.inLane)launch(b,0.8);
+   /* the scoop lets go of the ball: it drops towards one of the flippers */
+   if(b.hold>0&&--b.hold===0){
+    b.y=T.scoop[1]+5;b.vy=70;b.vx=(rand()<0.5?-1:1)*(10+8*rand());g.scoopT=45;g.ev.push('eject');
+   }
+   b.py=b.y;
+   if(b.ramp)rampMove(b);
   }
-  g.py=g.by;
   for(let s=0;s<SUB;s++)step(k.left,k.right);
   for(let i=0;i<3;i++){if(g.bumpT[i]>0)g.bumpT[i]--;if(g.bumpCool[i]>0)g.bumpCool[i]--}
   for(let i=0;i<2;i++){
    if(g.slingT[i]>0)g.slingT[i]--;
    if(g.kbT[i]>0)g.kbT[i]--;
    if(g.loopT[i]>0)g.loopT[i]--;
-   /* a finished bank comes back up, once the ball is out of the way */
+   /* a finished bank comes back up, once the balls are out of the way */
    if(g.bankT[i]>0&&--g.bankT[i]===0){
     const tx=i===0?2:FIELD-2;
-    if(g.live&&Math.abs(g.bx-tx)<7&&g.by>104&&g.by<138)g.bankT[i]=10;
+    if(g.b.some(b=>b.live&&!b.ramp&&Math.abs(b.x-tx)<7&&b.y>104&&b.y<138))g.bankT[i]=10;
     else{g.up[i*3]=g.up[i*3+1]=g.up[i*3+2]=true}
    }
   }
@@ -410,65 +501,67 @@ function makePinball(rand){
    g.spin*=0.965;
    if(g.spin<0.03){g.spin=0;g.spinPh=0}
   }
-  if(g.live&&g.hold===0){
-   if(g.inLane&&g.bx<FIELD){ /* the ball left the lane: it is in play */
-    g.inLane=false;
+  let inPlay=false;
+  for(const b of g.b){
+   if(!b.live||b.hold>0||b.ramp){if(b.live)inPlay=true;continue}
+   if(b.inLane&&b.x<FIELD){ /* the ball left the lane: it is in play */
+    b.inLane=false;
     if(g.playT===0)g.saveT=Math.max(g.saveT,SAVE_FRAMES);
    }
-   if(!g.inLane){
-    g.playT++;
-    if(g.saveT>0)g.saveT--;
-    if(g.skillOn&&g.playT>300)g.skillOn=false;
+   if(!b.inLane){
+    inPlay=true;
     /* how long the ball has been with the bumpers */
-    if(g.by<70&&g.bx>8&&g.bx<FIELD-8)g.nestT++;else if(g.by>74)g.nestT=0;
+    if(b.y<70&&b.x>8&&b.x<FIELD-8)b.nestT++;else if(b.y>74)b.nestT=0;
     /* the spinner in the left orbit lane: the faster the ball, the longer it turns */
-    if(g.bx<8&&(g.py<T.spinY)!==(g.by<T.spinY)){const s=Math.abs(g.vy)/715;if(s>g.spin)g.spin=s}
+    if(b.x<8&&(b.py<T.spinY)!==(b.y<T.spinY)){const s=Math.abs(b.vy)/715;if(s>g.spin)g.spin=s}
     /* a loop: up through an orbit lane, all the way to the arch */
-    if(g.py>=T.loopY&&g.by<T.loopY){
-     const side=g.bx<8?0:g.bx>FIELD-8&&g.bx<FIELD?1:-1;
+    if(b.py>=T.loopY&&b.y<T.loopY){
+     const side=b.x<8?0:b.x>FIELD-8&&b.x<FIELD?1:-1;
      if(side>=0&&g.loopT[side]===0){g.loopT[side]=90;add(300);say(g.potLit?'LOOP':'JACKPOT LIT',70);g.potLit=true;g.ev.push('loop')}
     }
-    /* the scoop catches a ball that comes up into it; when it is lit it pays the jackpot */
-    if(g.scoopT===0&&Math.abs(g.bx-T.scoop[0])<2&&Math.abs(g.by-T.scoop[1])<4){
-     g.hold=60;g.bx=T.scoop[0];g.by=T.scoop[1];g.vx=g.vy=0;g.skillOn=false;
-     if(g.potLit){say('JACKPOT '+g.jackpot*g.mult,100);add(g.jackpot);g.jackpot=JACKPOT;g.potLit=false;g.ev.push('jackpot')}
-     else{add(200);g.ev.push('scoop')}
-    }
     /* a ball that lies still somewhere up the table gets a nudge */
-    if(g.by<TH-28&&g.vx*g.vx+g.vy*g.vy<16){if(++g.stuckT>120){g.vx=(rand()-0.5)*120;g.vy=-60;g.stuckT=0;g.ev.push('nudge')}}else g.stuckT=0;
+    if(b.y<TH-28&&b.vx*b.vx+b.vy*b.vy<16){if(++b.stuckT>120){b.vx=(rand()-0.5)*120;b.vy=-60;b.stuckT=0;g.ev.push('nudge')}}else b.stuckT=0;
     /* a ball that got into the plunger lane after all is shot again */
-    if(g.bx>FIELD+0.5&&g.by>40){g.inLane=true;g.playT=1}
+    if(b.x>FIELD+0.5&&b.y>40)b.inLane=true;
    }
    /* kickback: a lit outlane shoots the ball back, once. It goes straight up the outlane, and above the
       guide it is lobbed over to the other flipper, clear of the drop targets */
-   if(!g.inLane&&g.by>TH-12&&g.vy>0){
-    const side=g.bx<7?0:g.bx>FIELD-7&&g.bx<FIELD?1:-1;
-    if(side>=0&&g.kb[side]){g.kb[side]=false;g.kbT[side]=12;g.kick=side+1;g.vy=-KICK_UP;g.vx=0;say('KICKBACK',70);g.ev.push('kick')}
+   if(!b.inLane&&b.y>TH-12&&b.vy>0){
+    const side=b.x<7?0:b.x>FIELD-7&&b.x<FIELD?1:-1;
+    if(side>=0&&g.kb[side]){g.kb[side]=false;g.kbT[side]=12;b.kick=side+1;b.vy=-KICK_UP;b.vx=0;say('KICKBACK',70);g.ev.push('kick')}
    }
-   if(g.kick&&g.by<TH-49){ /* always the same lob, wherever the ball was in the outlane */
-    g.bx=g.kick===1?3.5:FIELD-3.5;g.by=TH-49;g.vx=g.kick===1?KICK_SIDE:-KICK_SIDE;g.vy=-KICK_LOB;g.kick=0;
+   if(b.kick&&b.y<TH-49){ /* always the same lob, wherever the ball was in the outlane */
+    b.x=b.kick===1?3.5:FIELD-3.5;b.y=TH-49;b.vx=b.kick===1?KICK_SIDE:-KICK_SIDE;b.vy=-KICK_LOB;b.kick=0;
    }
-   if(g.by>TH+5){
-    g.live=false;
-    if(g.saveT>0){say('BALL SAVED',90);g.ev.push('saved');g.waitT=-40}
-    else{g.balls--;g.ev.push('drain');g.waitT=70;if(g.balls>0)say('BALL LOST',60)}
-   }
-  }else if(!g.live&&g.waitT<0){ /* saved: the same ball comes back and is shot into play */
-   if(++g.waitT===0){const sv=g.saveT,l=g.lit.slice(),kb=g.kb.slice();serve();g.lit=l;g.kb=kb;g.skillOn=false;g.saveT=Math.max(sv,180);g.playT=1;g.autoT=20}
-  }else if(!g.live&&g.waitT>0&&--g.waitT===0){
-   if(g.balls>0){g.mult=1;g.banks=[false,false];g.ballNo++;serve();say('BALL '+g.ballNo,70)}
-   else{
-    g.st='over';g.tick=0;
-    if(g.score>g.best){g.best=g.score;g.newBest=true}
-    g.ev.push('over');
+   if(b.y>TH+5){
+    b.live=false;
+    const left=g.b.filter(o=>o.live).length+g.queue;
+    if(g.saveT>0){ /* saved: the ball comes back and is shot into play */
+     say('BALL SAVED',90);g.ev.push('saved');g.queue++;if(g.serveT<40)g.serveT=40;g.skillOn=false;
+     if(!g.mb&&g.saveT<180)g.saveT=180;
+    }else if(left>0){ /* a multiball goes on until one ball is left */
+     g.ev.push('out');
+     if(left===1){g.mb=false;g.ramps=0}
+    }else{
+     g.balls--;g.mb=false;g.ev.push('drain');g.waitT=70;if(g.balls>0)say('BALL LOST',60);
+    }
    }
   }
-  /* the view: the top of the table while the ball is up there, the flippers in time when it comes down */
-  let want=CAM_MAX;
-  if(g.live&&g.hold===0){
-   want=(g.by+g.vy*(g.vy>0?0.25:0.12)-62)*(CAM_MAX/40);
-   if(want<0)want=0;else if(want>CAM_MAX)want=CAM_MAX;
+  if(inPlay){
+   g.playT++;
+   if(g.saveT>0)g.saveT--;
+   if(g.skillOn&&g.playT>300)g.skillOn=false;
   }
+  /* the view follows the lowest ball: the top of the table while the balls are up there, the flippers in
+     time when one comes down */
+  let want=-1,lane=-1;
+  for(const b of g.b){
+   if(!b.live||b.hold>0)continue;
+   let w=(b.y+b.vy*(b.vy>0?0.25:0.12)-62)*(CAM_MAX/40);
+   if(w<0)w=0;else if(w>CAM_MAX)w=CAM_MAX;
+   if(b.inLane){if(w>lane)lane=w}else if(w>want)want=w;
+  }
+  if(want<0)want=lane<0?CAM_MAX:lane;
   g.cam+=(want-g.cam)*0.18;
  }
  return {g,frame,plungerY};
@@ -508,11 +601,13 @@ function render(game,buf){
  }
  /* the spinner: a line when it hangs still, a plate when it turns */
  {const h=g.spin>0?[1,3,5,3][(g.spinPh*4)|0]:1;tbox(2,T.spinY-(h>>1),5,h,1)}
+ /* the ramp lamps on the island: one for every ramp shot, all three blink during a multiball */
+ for(let i=0;i<3;i++)if(g.mb?blink:i<g.ramps){const q=T.rampLamps[i];tbox(q[0]-1,q[1]-1,3,3,0);tp(q[0]-2,q[1],0);tp(q[0]+2,q[1],0);tp(q[0],q[1]-2,0);tp(q[0],q[1]+2,0)}
  /* the chevrons under the scoop blink while the jackpot is lit */
  if(g.potLit&&g.st==='play'&&blink)for(const y of [103,108]){tp(28,y,0);tp(27,y+1,0);tp(29,y+1,0);tp(26,y+2,0);tp(30,y+2,0)}
  /* slingshots flash */
- if(g.slingT[0]>0)tline(8,TH-38,14,TH-20,(x,y)=>tp(x,y,1));
- if(g.slingT[1]>0)tline(FIELD-8,TH-38,FIELD-14,TH-20,(x,y)=>tp(x,y,1));
+ if(g.slingT[0]>0)tline(8,TH-38,13,TH-20,(x,y)=>tp(x,y,1));
+ if(g.slingT[1]>0)tline(FIELD-8,TH-38,FIELD-13,TH-20,(x,y)=>tp(x,y,1));
  /* drop targets that are still standing */
  for(let i=0;i<6;i++)if(g.up[i])tbox(i<3?1:FIELD-2,110+(i%3)*8,2,6,1);
  /* kickback arrows in the outlanes */
@@ -529,7 +624,7 @@ function render(game,buf){
   (x,y)=>{tp(x,y,1);tp(x,y-1,1);tp(x,y+1,1);tp(x-1,y,1);tp(x+1,y,1)});
  flip(T.pivotL,g.la,1);flip(T.pivotR,g.ra,-1);
  /* ball */
- if(g.live){const x=Math.floor(g.bx+0.5)-2,y=Math.floor(g.by+0.5)-2;
+ for(const b of g.b)if(b.live){const x=Math.floor(b.x+0.5)-2,y=Math.floor(b.y+0.5)-2;
   for(let j=0;j<5;j++)for(let i=0;i<5;i++)if(BALL[j][i]==='X')tp(x+i,y+j,1);
   tp(x+1,y+1,0);}
  /* score bar */
@@ -537,7 +632,7 @@ function render(game,buf){
  if(g.st!=='title'){
   let m='';
   if(g.msgT>0){if(g.msgT>20||blink)m=g.msg}
-  else if(g.st==='play'&&g.live&&g.inLane&&!g.charging&&g.autoT===0&&g.vy===0)m=((g.tick>>5)&1)?'HOLD OK':'';
+  else if(g.st==='play'&&!g.charging&&g.b.some(b=>b.live&&b.inLane&&b.autoT===0&&b.vy===0))m=((g.tick>>5)&1)?'HOLD OK':'';
   else m=null;
   if(m===null){txt(g.score,1,1,1,0);if(g.mult>1)txt('X'+g.mult,36,1,1,0)}else txt(m,1,1,1,0);
   /* the balls you have left; a long message gets the whole bar */
@@ -609,7 +704,8 @@ const SOUND={
  target:()=>tone(700,.05,500),mult:()=>{tone(784,.06);tone(988,.06,0,.07);tone(1175,.1,0,.14)},
  skill:()=>{tone(1047,.06);tone(1319,.06,0,.07);tone(1568,.12,0,.14)},bank:()=>{tone(660,.07);tone(880,.1,0,.08)},
  extra:()=>{tone(784,.08);tone(988,.08,0,.09);tone(1175,.08,0,.18);tone(1568,.2,0,.27)},
- kick:()=>tone(300,.14,1200),saved:()=>tone(400,.2,1000),drain:()=>tone(330,.4,80),
+ kick:()=>tone(300,.14,1200),ramp:()=>tone(400,.2,1400),out:()=>tone(260,.12,160),
+ multiball:()=>{tone(523,.08);tone(659,.08,0,.09);tone(784,.08,0,.18);tone(1047,.08,0,.27);tone(1319,.25,0,.36)},saved:()=>tone(400,.2,1000),drain:()=>tone(330,.4,80),
  spin:()=>tone(1760,.012),loop:()=>tone(500,.16,1500),eject:()=>tone(240,.05),
  scoop:()=>tone(520,.08,700),jackpot:()=>{tone(659,.07);tone(880,.07,0,.08);tone(1109,.07,0,.16);tone(1319,.18,0,.24)},
  over:()=>{tone(392,.15);tone(330,.15,0,.16);tone(262,.35,0,.32)}};
@@ -647,7 +743,7 @@ if(cp&&cmd)cp.addEventListener('click',()=>{cp.dataset.label=cp.dataset.label||c
 }
 }
 
-if(typeof module!=='undefined')module.exports={makePinball,render,TABLE,W,H,TH,BAR,VIEW,CAM_MAX,R,FLEN,FRAD};
+if(typeof module!=='undefined')module.exports={makePinball,render,TABLE,W,H,TH,BAR,VIEW,CAM_MAX,R,NB,FLEN,FRAD};
 }
 </script>
 </body>

@@ -28,10 +28,16 @@ WALL, GATE, SLING, TARGET, PLUNGER = 0, 1, 2, 3, 4
 FIELD = 56                    # the playfield is x 0..56, the plunger lane is to the right of it
 LANE_X = 59.5                 # centre of the plunger lane
 PLUNGER_Y = H - 8             # top of the plunger at rest
-PIVOT_L, PIVOT_R = (13, H - 18), (FIELD - 13, H - 18)
+PIVOT_L, PIVOT_R = (12, H - 18), (FIELD - 12, H - 18)
 SPIN_Y = 44                   # the spinner hangs in the left orbit lane
 LOOP_Y = 22                   # a ball that passes this row upwards in an orbit lane has made a loop
 SCOOP = (28, 88)              # where the scoop holds the ball
+# The ramp: a ball that comes up into the cup of the island fast enough runs up over the island, and a wire
+# track brings it down the left side to the left flipper. The ball follows these points; it does not touch
+# anything else on the way. RAMP_LOCK is the point where a ball waits while a multiball starts.
+RAMP = [(28, 90), (28, 77), (26, 72.5), (22, 70), (17, 70.5), (13.5, 73.5), (12.5, 78), (12.5, 147)]
+RAMP_LOCK = 4
+RAMP_LAMPS = [(37, 72), (40, 77), (37, 82)]   # one lights for every ramp shot; three start a multiball
 
 lines = []   # x1, y1, x2, y2, kind, id, bounce (percent)
 
@@ -77,7 +83,7 @@ for x in (18, 28, 38):
 # the island in the middle. Its roof is the floor of the bumper area and slopes to the gaps in the orbit
 # walls; its two long sides lead a ball from the flippers up into the orbit lanes; the cup in its
 # underside is the scoop.
-path([(28, 62), (48, 70), (32, 96), (32, 84), (24, 84), (24, 96), (8, 70), (28, 62)], bounce=20)
+path([(28, 62), (48, 70), (34, 96), (32, 92), (32, 84), (24, 84), (24, 92), (22, 96), (8, 70), (28, 62)], bounce=20)
 # a ledge above each bank of drop targets: it sends balls that come down the wall back into the field
 both([(0, 99), (6, 107), (0, 107)], bounce=20)
 # drop targets: three on each side
@@ -87,10 +93,10 @@ for i, y in enumerate((110, 118, 126)):
 # outlanes: a guide on each side; a ball that gets behind it is lost, unless the kickback is lit
 both([(7, 146), (7, H - 1)], bounce=30)
 # slingshots: they lead the ball to the flippers and kick it away when it comes in hard
-line(7, 154, 13, 172, SLING, 0)
-line(FIELD - 7, 154, FIELD - 13, 172, SLING, 1)
+line(7, 154, 12, 172, SLING, 0)
+line(FIELD - 7, 154, FIELD - 12, 172, SLING, 1)
 # apron below the flippers, a funnel to the drain
-both([(13, H - 15), (23, H - 1)], bounce=20)
+both([(12, H - 15), (23, H - 1)], bounce=20)
 # the plunger top (moves down while you pull)
 line(FIELD, PLUNGER_Y, 63, PLUNGER_Y, PLUNGER, bounce=0)
 
@@ -98,10 +104,14 @@ bumpers = [(18, 35, 4.5), (38, 35, 4.5), (28, 48, 4.5)]    # x, y, radius
 JITTER = [9, -13, 4, -7, 13, -4, 7, -9]                    # degrees a bumper kick is turned, one after the other
 lanes = [(13, 19), (23, 19), (33, 19), (43, 19)]            # lamp of each top lane
 lane_half = 5                                               # half the width of a lane
+ramp_len = [0.0]                                            # how far along the ramp each of its points is
+for (xa, ya), (xb, yb) in zip(RAMP, RAMP[1:]):
+    ramp_len.append(round(ramp_len[-1] + math.hypot(xb - xa, yb - ya), 2))
 table = dict(
     W=W, H=H, lines=lines, bumpers=bumpers, lanes=lanes, laneHalf=lane_half,
     laneX=LANE_X, plungerY=PLUNGER_Y, pivotL=PIVOT_L, pivotR=PIVOT_R,
     field=FIELD, spinY=SPIN_Y, loopY=LOOP_Y, scoop=SCOOP, jitter=JITTER,
+    ramp=RAMP, rampLen=ramp_len, rampLock=RAMP_LOCK, rampLamps=RAMP_LAMPS,
 )
 
 
@@ -138,6 +148,27 @@ def render():
             for x in range(W):
                 if tmp.getpixel((x, y)) and not closed.getpixel((x, y)):
                     im.putpixel((x, y), 1)
+    # the ramp: a light track over the dark island, then two dotted rails down to the left flipper
+    inside = [(x, y) for y in range(60, 100) for x in range(W) if im.getpixel((x, y))]
+    track = Image.new('1', (W, H), 0)
+    td = ImageDraw.Draw(track)
+    pts = [(28, 86)] + RAMP[1:7] + [(12.5, 82)]
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        for i in range(41):
+            x, y = xa + (xb - xa) * i / 40, ya + (yb - ya) * i / 40
+            td.ellipse((x - 2.5, y - 2.5, x + 2.5, y + 2.5), fill=1)
+    for x, y in inside:
+        if track.getpixel((x, y)):
+            im.putpixel((x, y), 0)
+    # the sides of the island stay whole: the ball below the ramp still bounces off them
+    for x1, y1, x2, y2, kind, id, _ in lines:
+        if kind == WALL and 60 < min(y1, y2) and max(y1, y2) <= 96 and 8 <= min(x1, x2) and max(x1, x2) <= 48 and y1 != y2:
+            d.line((x1, y1, x2, y2), fill=1)
+    dots((x, y) for x in (9, 16) for y in range(76, 148, 2) if not im.getpixel((x, y)) and not (x == 16 and y < 84))
+    # the three ramp lamps on the island: small rings, the game fills them in
+    for x, y in RAMP_LAMPS:
+        for dx, dy in ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)):
+            im.putpixel((x + dx, y + dy), 0)
     # bumpers: a ring with a dot
     for x, y, r in bumpers:
         d.ellipse((x - 4, y - 4, x + 4, y + 4), outline=1)
@@ -155,17 +186,17 @@ def render():
     # two chevrons that point at the scoop, and an arrow to each orbit lane
     for y in (103, 108):
         dots([(28, y), (27, y + 1), (29, y + 1), (26, y + 2), (30, y + 2)])
-    for x, step in ((40, 1), (FIELD - 40, -1)):
+    for x, step in ((37, 1), (FIELD - 37, -1)):
         dots([(x + step, 108), (x + 2 * step, 108), (x + 3 * step, 108), (x + 2 * step, 109), (x + 3 * step, 109),
               (x + step, 110), (x + 3 * step, 110), (x, 111)])
     # small arrows that point at the drop targets
-    for tip, step in ((8, 1), (FIELD - 8, -1)):
+    for tip, step in ((19, 1), (FIELD - 19, -1)):
         for k in range(3):
             dots((tip + step * k, yy) for yy in range(120 - k, 120 + k + 1))
     # the posts the spinner turns on
     dots([(1, SPIN_Y), (7, SPIN_Y)])
     # a few inserts on the open playfield
-    for x, y in ((18, 134), (38, 134), (28, 142), (28, 124)):
+    for x, y in ((21, 134), (35, 134), (28, 142), (28, 124)):
         dots([(x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)])
     # flipper pivots
     for x, y in (PIVOT_L, PIVOT_R):
@@ -194,6 +225,11 @@ def main():
     c.append('#define PLUNGER_Y %d' % PLUNGER_Y)
     c.append('#define PIVOT_LX %d\n#define PIVOT_LY %d\n#define PIVOT_RX %d\n#define PIVOT_RY %d' % (*PIVOT_L, *PIVOT_R))
     c.append('#define SPIN_Y %d\n#define LOOP_Y %d\n#define SCOOP_X %d\n#define SCOOP_Y %d' % (SPIN_Y, LOOP_Y, *SCOOP))
+    c.append('/* the ramp: its points, how far along the ramp each one is, and the point where a ball waits */')
+    c.append('#define RAMP_POINTS %d\n#define RAMP_LOCK %d' % (len(RAMP), RAMP_LOCK))
+    c.append('static const float table_ramp[RAMP_POINTS][2] = {%s};' % ', '.join('{%.1ff, %.1ff}' % q for q in RAMP))
+    c.append('static const float table_ramp_len[RAMP_POINTS] = {%s};' % ', '.join('%.2ff' % v for v in ramp_len))
+    c.append('static const uint8_t table_ramp_lamps[3][2] = {%s};' % ', '.join('{%d, %d}' % q for q in RAMP_LAMPS))
     c.append('/* a bumper kick is turned by the next of these angles: cosine and sine */')
     c.append('#define BUMPER_JITTER %d' % len(JITTER))
     c.append('static const float bumper_jitter[BUMPER_JITTER][2] = {%s};' % ', '.join('{%.6ff, %.6ff}' % (math.cos(math.radians(a)), math.sin(math.radians(a))) for a in JITTER))
