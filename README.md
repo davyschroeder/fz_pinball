@@ -55,7 +55,7 @@ After that the game is also listed under Apps → Games. The high score is kept 
 
 ## Status
 
-The C version has **not** been built with ufbt or played on a real Flipper yet. If `ufbt launch` reports an error, please open an issue with the message. What has been done:
+Every push to `main` is built with ufbt on GitHub for the official firmware, so the code compiles. Whether it has been played on a real Flipper I cannot tell from here: if something is off, please open an issue. What has been tested besides the build:
 
 - The game logic and the drawing of the C version were run on a PC against a small stand-in for the Flipper API, with the warning flags of the Flipper app build and with address and undefined-behaviour checks on, for about 1,000 seconds of random key mashing. Nothing was drawn off the screen.
 - The C version and the browser version were compared on 34 short scenarios, 5,800 frames together: plunger, top lanes, bumpers, spinner and loops, scoop and jackpot, ramp and multiball, two balls hitting each other, drop targets, slingshots, flippers, kickbacks, ball save, game over and pause. Score, lights and messages were the same frame for frame, the ball stayed within 0.03 pixel, and the 55 screen pictures taken along the way were the same pixel for pixel. Over a longer time the two do drift apart: the Flipper calculates with 32-bit numbers and the browser with 64-bit ones, and a pinball makes small differences big.
