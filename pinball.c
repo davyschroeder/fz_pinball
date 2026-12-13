@@ -43,8 +43,8 @@
 #define BUMP_KICK 150.0f
 #define SLING_KICK 100.0f
 #define SLING_MIN 55.0f
-#define LAUNCH_MIN 205.0f
-#define LAUNCH_MAX 290.0f
+#define LAUNCH_MIN 225.0f
+#define LAUNCH_MAX 255.0f
 #define SAVE_FRAMES (8 * 60) /* ball save after a ball comes into play */
 /* a kickback shoots the ball up its outlane and then lobs it to the other flipper */
 #define KICK_UP 135.0f
@@ -482,6 +482,8 @@ static void ramp_move(Ball* b) {
 static bool hit_line(Game* g, Ball* b, const TableLine* l, float xa, float ya, float xb, float yb) {
     float dx = xb - xa, dy = yb - ya, len2 = dx * dx + dy * dy;
     float t = ((b->x - xa) * dx + (b->y - ya) * dy) / len2;
+    /* a gate is a bent row of lines: a ball past the end of one piece is the business of the next piece */
+    if(l->kind == LineGate && (t < 0 || t > 1)) return false;
     if(t < 0)
         t = 0;
     else if(t > 1)
@@ -809,12 +811,12 @@ static void game_frame(Game* g) {
         Ball* b = &g->b[i];
         if(!b->live) continue;
         if(b->auto_t > 0 && --b->auto_t == 0 && b->in_lane) launch(g, b, 0.8f);
-        /* the scoop lets go of the ball: it drops towards one of the flippers */
+        /* the scoop lets go of the ball: it shoots it out of the top of the island, up to the bumpers */
         if(b->hold > 0 && --b->hold == 0) {
             float side = rndf() < 0.5f ? -1.0f : 1.0f;
-            b->y = SCOOP_Y + 5;
-            b->vy = 70.0f;
-            b->vx = side * (10.0f + 8.0f * rndf());
+            b->y = SCOOP_Y - 30;
+            b->vy = -110.0f;
+            b->vx = side * (30.0f + 20.0f * rndf());
             g->scoop_t = 45;
             sound(g, SndEject);
         }
@@ -973,13 +975,13 @@ static void game_frame(Game* g) {
     float want = -1, lane = -1;
     for(int n = 0; n < MAX_BALLS; n++) {
         const Ball* b = &g->b[n];
-        if(!b->live || b->hold > 0) continue;
+        if(!b->live) continue;
         float w = (b->y + b->vy * (b->vy > 0 ? 0.25f : 0.12f) - 62.0f) * ((float)CAM_MAX / 40.0f);
         if(w < 0)
             w = 0;
         else if(w > (float)CAM_MAX)
             w = CAM_MAX;
-        if(b->in_lane) {
+        if(b->in_lane || b->hold > 0) {
             if(w > lane) lane = w;
         } else if(w > want) {
             want = w;

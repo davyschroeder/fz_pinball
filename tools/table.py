@@ -35,7 +35,7 @@ SCOOP = (28, 88)              # where the scoop holds the ball
 # The ramp: a ball that comes up into the cup of the island fast enough runs up over the island, and a wire
 # track brings it down the left side to the left flipper. The ball follows these points; it does not touch
 # anything else on the way. RAMP_LOCK is the point where a ball waits while a multiball starts.
-RAMP = [(28, 90), (28, 77), (26, 72.5), (22, 70), (17, 70.5), (13.5, 73.5), (12.5, 78), (12.5, 147)]
+RAMP = [(28, 90), (28, 77), (26.5, 72.5), (23, 70.5), (19, 71), (16, 74), (15, 78), (15, 147)]
 RAMP_LOCK = 4
 RAMP_LAMPS = [(37, 72), (40, 77), (37, 82)]   # one lights for every ramp shot; three start a multiball
 
@@ -83,7 +83,7 @@ for x in (18, 28, 38):
 # the island in the middle. Its roof is the floor of the bumper area and slopes to the gaps in the orbit
 # walls; its two long sides lead a ball from the flippers up into the orbit lanes; the cup in its
 # underside is the scoop.
-path([(28, 62), (48, 70), (34, 96), (32, 92), (32, 84), (24, 84), (24, 92), (22, 96), (8, 70), (28, 62)], bounce=20)
+path([(28, 62), (45, 71), (34, 96), (32, 92), (32, 84), (24, 84), (24, 92), (22, 96), (11, 71), (28, 62)], bounce=20)
 # a ledge above each bank of drop targets: it sends balls that come down the wall back into the field
 both([(0, 99), (6, 107), (0, 107)], bounce=20)
 # drop targets: three on each side
@@ -152,7 +152,7 @@ def render():
     inside = [(x, y) for y in range(60, 100) for x in range(W) if im.getpixel((x, y))]
     track = Image.new('1', (W, H), 0)
     td = ImageDraw.Draw(track)
-    pts = [(28, 86)] + RAMP[1:7] + [(12.5, 82)]
+    pts = [(28, 86)] + RAMP[1:7] + [(15, 82)]
     for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
         for i in range(41):
             x, y = xa + (xb - xa) * i / 40, ya + (yb - ya) * i / 40
@@ -164,7 +164,7 @@ def render():
     for x1, y1, x2, y2, kind, id, _ in lines:
         if kind == WALL and 60 < min(y1, y2) and max(y1, y2) <= 96 and 8 <= min(x1, x2) and max(x1, x2) <= 48 and y1 != y2:
             d.line((x1, y1, x2, y2), fill=1)
-    dots((x, y) for x in (9, 16) for y in range(76, 148, 2) if not im.getpixel((x, y)) and not (x == 16 and y < 84))
+    dots((x, y) for x in (11, 19) for y in range(76, 148, 2) if not im.getpixel((x, y)) and not (x == 19 and y < 86))
     # the three ramp lamps on the island: small rings, the game fills them in
     for x, y in RAMP_LAMPS:
         for dx, dy in ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)):
@@ -186,17 +186,17 @@ def render():
     # two chevrons that point at the scoop, and an arrow to each orbit lane
     for y in (103, 108):
         dots([(28, y), (27, y + 1), (29, y + 1), (26, y + 2), (30, y + 2)])
-    for x, step in ((37, 1), (FIELD - 37, -1)):
+    for x, step in ((34, 1), (FIELD - 34, -1)):
         dots([(x + step, 108), (x + 2 * step, 108), (x + 3 * step, 108), (x + 2 * step, 109), (x + 3 * step, 109),
               (x + step, 110), (x + 3 * step, 110), (x, 111)])
     # small arrows that point at the drop targets
-    for tip, step in ((19, 1), (FIELD - 19, -1)):
+    for tip, step in ((22, 1), (FIELD - 22, -1)):
         for k in range(3):
             dots((tip + step * k, yy) for yy in range(120 - k, 120 + k + 1))
     # the posts the spinner turns on
     dots([(1, SPIN_Y), (7, SPIN_Y)])
     # a few inserts on the open playfield
-    for x, y in ((21, 134), (35, 134), (28, 142), (28, 124)):
+    for x, y in ((23, 136), (33, 136), (28, 144), (28, 128)):
         dots([(x, y - 1), (x - 1, y), (x + 1, y), (x, y + 1)])
     # flipper pivots
     for x, y in (PIVOT_L, PIVOT_R):
