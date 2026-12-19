@@ -87,6 +87,8 @@ static const uint8_t table_lanes[TABLE_LANES][2] = {{13, 19}, {23, 19}, {33, 19}
 #define LOOP_Y 22
 #define SCOOP_X 28
 #define SCOOP_Y 88
+#define POST_X 28
+#define POST_Y 181
 /* the ramp: its points, how far along the ramp each one is, and the point where a ball waits */
 #define RAMP_POINTS 8
 #define RAMP_LOCK 4

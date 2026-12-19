@@ -59,6 +59,8 @@
 #define RAMP_SHOTS 3 /* so many ramp shots start a multiball */
 #define LOCK_FRAMES 150 /* the ball waits this long on the ramp while the other balls come into play */
 #define MB_SAVE (10 * 60) /* ball save at the start of a multiball */
+#define POST_FRAMES (20 * 60) /* how long the post between the flippers stays up */
+#define POST_R 1.5f
 #define MAX_CATCH_UP 4 /* frames played in one go when the Flipper cannot keep up */
 #define BEST_PATH APP_DATA_PATH("best.bin")
 
@@ -129,6 +131,7 @@ typedef struct {
     int queue, serve_t; /* balls that still have to come into play, and frames until the next one */
     int ramps; /* ramp shots made towards the multiball */
     bool mb; /* a multiball is going on */
+    int post_t; /* frames the post between the flippers is still up */
     float charge; /* how far the plunger is pulled, 0..1 */
     bool charging, need_release;
     float la, lw, ra, rw; /* flippers: angle and angular speed, left and right */
@@ -323,6 +326,7 @@ static void new_game(Game* g) {
     g->spin = g->spin_ph = 0;
     g->ramps = 0;
     g->mb = false;
+    g->post_t = 0;
     g->msg_t = g->wait_t = g->lane_t = g->scoop_t = 0;
     g->la = g->ra = FLIP_REST;
     serve(g);
@@ -397,6 +401,7 @@ static void target_hit(Game* g, int id) {
         /* a finished bank lights the kickback on its own side again; both banks in one ball: extra ball */
         add(g, g->kb[k] ? 1000 : 500);
         g->bank_t[k] = 50;
+        g->post_t = POST_FRAMES;
         g->banks[k] = true;
         g->kb[k] = true;
         if(g->banks[0] && g->banks[1] && !g->extra) {
@@ -436,6 +441,7 @@ static void enter_ramp(Game* g, Ball* b) {
     if(++g->ramps >= RAMP_SHOTS) {
         add(g, 1000);
         g->mb = true;
+        g->post_t = POST_FRAMES;
         b->lock = LOCK_FRAMES;
         g->queue += MAX_BALLS - 1;
         g->serve_t = 20;
@@ -587,6 +593,24 @@ static void hit_flipper(Ball* b, float px, float py, float a, float w, float sid
     b->vy -= (1.0f + e) * vn * ny;
 }
 
+/* the post between the flippers, while it is up */
+static void hit_post(Ball* b) {
+    float ox = b->x - (float)POST_X, oy = b->y - (float)POST_Y, rr = BALL_R + POST_R, d2 = ox * ox + oy * oy;
+    if(d2 >= rr * rr) return;
+    float d = sqrtf(d2), nx = 0, ny = -1;
+    if(d > 1e-4f) {
+        nx = ox / d;
+        ny = oy / d;
+    }
+    b->x += nx * (rr - d);
+    b->y += ny * (rr - d);
+    float vn = b->vx * nx + b->vy * ny;
+    if(vn >= 0) return;
+    float e = -vn < 22.0f ? 0.0f : 0.3f;
+    b->vx -= (1.0f + e) * vn * nx;
+    b->vy -= (1.0f + e) * vn * ny;
+}
+
 /* two balls against each other; a ball that the scoop holds does not move */
 static void hit_ball(Ball* p, Ball* q) {
     float ox = q->x - p->x, oy = q->y - p->y, d2 = ox * ox + oy * oy;
@@ -674,6 +698,7 @@ static void step(Game* g, bool left, bool right) {
             for(int i = 0; i < TABLE_BUMPERS; i++) hit_bumper(g, b, i);
             hit_flipper(b, PIVOT_LX, PIVOT_LY, g->la, g->lw, 1.0f);
             hit_flipper(b, PIVOT_RX, PIVOT_RY, g->ra, g->rw, -1.0f);
+            if(g->post_t > 0) hit_post(b);
         }
         float v2 = b->vx * b->vx + b->vy * b->vy;
         if(v2 > VMAX * VMAX) {
@@ -851,6 +876,7 @@ static void game_frame(Game* g) {
     if(g->lane_t > 0) g->lane_t--;
     if(g->msg_t > 0) g->msg_t--;
     if(g->scoop_t > 0) g->scoop_t--;
+    if(g->post_t > 0) g->post_t--;
     /* the spinner keeps turning for a while: 20 points a turn, and the jackpot grows */
     if(g->spin > 0) {
         g->spin_ph += g->spin;
@@ -1156,6 +1182,13 @@ static void draw_cb(Canvas* c, void* ctx) {
             tdot(c, cam, 30, y + 2);
         }
         canvas_set_color(c, ColorBlack);
+    }
+    /* the post between the flippers: up (it blinks before it goes down), or just a dot */
+    if(g->st == StPlay && g->post_t > 0 && (g->post_t > 180 || blink)) {
+        tbox(c, cam, POST_X - 1, POST_Y - 2, 3, 5);
+        tbox(c, cam, POST_X - 2, POST_Y - 1, 5, 3);
+    } else {
+        tdot(c, cam, POST_X, POST_Y);
     }
     /* slingshots flash */
     if(g->sling_t[0] > 0) tline(c, cam, 8, TABLE_H - 38, 13, TABLE_H - 20, false);

@@ -37,6 +37,7 @@ SCOOP = (28, 88)              # where the scoop holds the ball
 # anything else on the way. RAMP_LOCK is the point where a ball waits while a multiball starts.
 RAMP = [(28, 90), (28, 77), (26.5, 72.5), (23, 70.5), (19, 71), (16, 74), (15, 78), (15, 147)]
 RAMP_LOCK = 4
+POST = (28, H - 11)           # the post between the flippers: up for a while after a finished bank, it keeps the ball in play
 RAMP_LAMPS = [(37, 72), (40, 77), (37, 82)]   # one lights for every ramp shot; three start a multiball
 
 lines = []   # x1, y1, x2, y2, kind, id, bounce (percent)
@@ -111,7 +112,7 @@ table = dict(
     W=W, H=H, lines=lines, bumpers=bumpers, lanes=lanes, laneHalf=lane_half,
     laneX=LANE_X, plungerY=PLUNGER_Y, pivotL=PIVOT_L, pivotR=PIVOT_R,
     field=FIELD, spinY=SPIN_Y, loopY=LOOP_Y, scoop=SCOOP, jitter=JITTER,
-    ramp=RAMP, rampLen=ramp_len, rampLock=RAMP_LOCK, rampLamps=RAMP_LAMPS,
+    post=POST, ramp=RAMP, rampLen=ramp_len, rampLock=RAMP_LOCK, rampLamps=RAMP_LAMPS,
 )
 
 
@@ -225,6 +226,7 @@ def main():
     c.append('#define PLUNGER_Y %d' % PLUNGER_Y)
     c.append('#define PIVOT_LX %d\n#define PIVOT_LY %d\n#define PIVOT_RX %d\n#define PIVOT_RY %d' % (*PIVOT_L, *PIVOT_R))
     c.append('#define SPIN_Y %d\n#define LOOP_Y %d\n#define SCOOP_X %d\n#define SCOOP_Y %d' % (SPIN_Y, LOOP_Y, *SCOOP))
+    c.append('#define POST_X %d\n#define POST_Y %d' % POST)
     c.append('/* the ramp: its points, how far along the ramp each one is, and the point where a ball waits */')
     c.append('#define RAMP_POINTS %d\n#define RAMP_LOCK %d' % (len(RAMP), RAMP_LOCK))
     c.append('static const float table_ramp[RAMP_POINTS][2] = {%s};' % ', '.join('{%.1ff, %.1ff}' % q for q in RAMP))
